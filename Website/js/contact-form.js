@@ -38,7 +38,7 @@
         status.style.color = "#B4423C";
       } else {
         form.reset();
-        status.textContent = "Thanks — I'll be in touch within a business day.";
+        status.textContent = "Thank you — we will be in touch within one business day.";
         status.style.color = "#2E7D4F";
       }
     });
