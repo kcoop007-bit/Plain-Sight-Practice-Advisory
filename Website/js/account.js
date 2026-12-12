@@ -49,6 +49,26 @@
 
     renderProfile();
     renderAccess();
+    renderBrief();
+  }
+
+  // Onboarding Call Brief: summary of the client's onboarding + baseline answers
+  // with suggested focus points. Built live from the saved answers (js/onboarding-brief.js).
+  async function renderBrief() {
+    if (profile.role === "admin" || !window.MeridianBrief) return;
+    var card = document.getElementById("brief-card"), body = document.getElementById("brief-body");
+    var r = await Promise.all([
+      client.from("onboarding_responses").select("*").eq("user_id", targetId).maybeSingle(),
+      client.from("kpi_baselines").select("*").eq("user_id", targetId).maybeSingle(),
+      client.from("client_sessions").select("session_number,starts_at").eq("user_id", targetId)
+    ]);
+    if (r[0].error) { body.innerHTML = '<p class="nb-missing">Could not load onboarding answers: ' + escapeHtml(r[0].error.message) + "</p>"; card.style.display = ""; return; }
+    body.innerHTML = window.MeridianBrief.build({ onboarding: r[0].data, baselines: r[1].data, sessions: r[2].data || [], profile: profile });
+    card.style.display = "";
+    document.getElementById("brief-print").onclick = function () {
+      var t = document.title; document.title = "Onboarding Call Brief — " + (profile.practice_name || profile.email || "client");
+      window.print(); document.title = t;
+    };
   }
 
   function renderProfile() {

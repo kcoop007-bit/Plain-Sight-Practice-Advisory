@@ -1,4 +1,4 @@
-# Netlify configuration for meridianimplantadvisory.com
+# Netlify configuration for plainsightpracticeadvisory.com
 # (This site is served from the Website/ folder.)
 
 [build]
@@ -10,3 +10,16 @@
 # export in reminder-dispatch.mjs.
 # [functions."reminder-dispatch"]
 #   schedule = "@hourly"
+
+# Retired pages (site is now practice-focused, 2026-12-12)
+[[redirects]]
+  from = "/general-dentists.html"
+  to = "/index.html#method"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/specialists.html"
+  to = "/"
+  status = 301
+  force = true

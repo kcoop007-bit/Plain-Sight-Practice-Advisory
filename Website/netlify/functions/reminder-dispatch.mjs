@@ -6,8 +6,8 @@
 //   SUPABASE_SERVICE_ROLE_KEY    (secret — server-only; bypasses RLS)
 //   BREVO_API_KEY                (secret — xkeysib-…)
 // Optional:
-//   REMINDER_FROM_EMAIL          default clientdevelopment@meridianimplantadvisory.com
-//   REMINDER_FROM_NAME           default "Meridian Implant Advisory"
+//   REMINDER_FROM_EMAIL          default clientdevelopment@plainsightpracticeadvisory.com
+//   REMINDER_FROM_NAME           default "Plain Sight Practice Advisory"
 //
 // The isDue logic below mirrors js/reminder-schedule.js (which is unit-tested).
 
@@ -65,12 +65,12 @@ function icsFor(reminder, whenET) {
   const y = whenET.year, m = String(whenET.month).padStart(2, "0"), d = String(whenET.day).padStart(2, "0");
   const hh = String(whenET.hour).padStart(2, "0");
   const dt = `${y}${m}${d}T${hh}0000`;
-  const uid = "meridian-" + reminder.id + "-" + dt + "@meridianimplantadvisory.com";
+  const uid = "meridian-" + reminder.id + "-" + dt + "@plainsightpracticeadvisory.com";
   return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Meridian Implant Advisory//Reminders//EN",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Plain Sight Practice Advisory//Reminders//EN",
     "BEGIN:VEVENT", "UID:" + uid, "DTSTART;TZID=America/New_York:" + dt,
     "DURATION:PT30M", "SUMMARY:" + reminder.title,
-    "DESCRIPTION:" + (reminder.notes || "Meridian Implant Advisory reminder"),
+    "DESCRIPTION:" + (reminder.notes || "Plain Sight Practice Advisory reminder"),
     "END:VEVENT", "END:VCALENDAR"
   ].join("\r\n");
 }
@@ -78,13 +78,13 @@ function icsFor(reminder, whenET) {
 function safeJson(v) { try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch { return []; } }
 
 async function sendEmail(to, reminder, whenET) {
-  const from = process.env.REMINDER_FROM_EMAIL || "clientdevelopment@meridianimplantadvisory.com";
-  const name = process.env.REMINDER_FROM_NAME || "Meridian Implant Advisory";
+  const from = process.env.REMINDER_FROM_EMAIL || "clientdevelopment@plainsightpracticeadvisory.com";
+  const name = process.env.REMINDER_FROM_NAME || "Plain Sight Practice Advisory";
   const wantsCal = reminder.channel === "calendar" || reminder.channel === "both";
   // A reminder that only says "Daily huddle" makes the reader go and find out
   // what a daily huddle is for. These carry the goal, the agenda and links to the
   // exact documents needed, so the email IS the meeting prep.
-  const SITE = process.env.SITE_URL || "https://meridianimplantadvisory.com";
+  const SITE = process.env.SITE_URL || "https://plainsightpracticeadvisory.com";
   const esc = (v) => String(v == null ? "" : v)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const asArray = (v) => Array.isArray(v) ? v : (typeof v === "string" ? safeJson(v) : []);
@@ -118,7 +118,7 @@ async function sendEmail(to, reminder, whenET) {
         ${goalHtml}${agendaHtml}${docsHtml}
         ${reminder.notes ? `<p style="font-size:15px;">${esc(reminder.notes)}</p>` : ""}
         <p style="border-top:1px solid #E3DED5;padding-top:14px;color:#8A94A3;font-size:12px;line-height:1.6;">
-          Sent by Meridian Implant Advisory.
+          Sent by Plain Sight Practice Advisory.
           <a href="${SITE}/reminders.html" style="color:#8A94A3;">Change the day, time or recipient</a>.
         </p>
       </div>`

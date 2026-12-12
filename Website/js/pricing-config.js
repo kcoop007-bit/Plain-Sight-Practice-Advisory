@@ -6,7 +6,7 @@
 // contact section so the page never shows a dead button.
 //
 // In Stripe, set each Payment Link's "After payment" to redirect to:
-//   https://meridianimplantadvisory.com/welcome.html?session_id={CHECKOUT_SESSION_ID}
+//   https://plainsightpracticeadvisory.com/welcome.html?session_id={CHECKOUT_SESSION_ID}
 // so paying clients land on the automated welcome/onboarding page, which
 // verifies the payment and creates their account with the correct tier.
 // ─────────────────────────────────────────────────────────────

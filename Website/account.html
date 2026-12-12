@@ -3,10 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Account — Meridian Implant Advisory</title>
+<title>Account — Plain Sight Practice Advisory</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/assets/images/plainsight-favicon.svg">
+<link rel="apple-touch-icon" href="/assets/images/plainsight-favicon.png">
 <link rel="stylesheet" href="/css/main.css">
 <style>
   .user-card { padding: 20px 22px; margin-bottom: 14px; }
@@ -17,6 +19,31 @@
   .revoked-pill { color:#B4423C; font-weight:600; font-size:0.78rem; }
   .kv { display:flex; gap:8px; font-size:0.9rem; margin:4px 0; }
   .kv .k { color:var(--text-faint); min-width:120px; }
+  /* Onboarding Call Brief */
+  #brief-card .nb-eyebrow { font-size:0.72rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold-dim,#8C6D42); font-weight:700; }
+  #brief-card .nb-title { font-size:1.6rem; margin:2px 0 4px; }
+  #brief-card .nb-meta { color:var(--text-faint); font-size:0.85rem; }
+  #brief-card .nb-h { font-size:1.1rem; margin:26px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--paper-line); }
+  #brief-card .nb-focus, #brief-card .nb-agenda { padding-left:20px; margin:0; }
+  #brief-card .nb-focus li { margin:0 0 14px; }
+  #brief-card .nb-agenda li { margin:0 0 6px; font-size:0.92rem; }
+  #brief-card .nb-ftitle { font-weight:700; }
+  #brief-card .nb-pri { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; color:#fff; background:#B8863B; border-radius:3px; padding:1px 6px; margin-left:6px; vertical-align:middle; }
+  #brief-card .nb-because, #brief-card .nb-discuss { font-size:0.9rem; margin-top:3px; color:var(--text-soft); }
+  #brief-card .nb-quote { border-left:3px solid var(--gold-dim,#B8863B); padding:4px 0 4px 12px; margin:0 0 10px; }
+  #brief-card .nb-qlabel { font-size:0.75rem; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.06em; }
+  #brief-card .nb-qtext { font-style:italic; }
+  #brief-card .nb-table { width:100%; border-collapse:collapse; font-size:0.9rem; }
+  #brief-card .nb-table th { text-align:left; font-weight:400; color:var(--text-faint); width:42%; padding:6px 10px 6px 0; vertical-align:top; border-bottom:1px solid var(--paper-line); }
+  #brief-card .nb-table td { padding:6px 0; border-bottom:1px solid var(--paper-line); }
+  #brief-card .nb-missing { color:var(--text-faint); font-style:italic; }
+  @media print {
+    body * { visibility:hidden; }
+    #brief-card, #brief-card * { visibility:visible; }
+    #brief-card { position:absolute; left:0; top:0; width:100%; border:none; box-shadow:none; }
+    #brief-print { display:none; }
+    #brief-card .nb-focus li, #brief-card .nb-quote, #brief-card tr { break-inside:avoid; }
+  }
 </style>
 </head>
 <body>
@@ -80,6 +107,10 @@
       <div id="access-controls"></div>
     </div>
 
+    <div class="card user-card" id="brief-card" style="display:none;">
+      <div style="display:flex; justify-content:flex-end;"><button type="button" id="brief-print" class="btn btn-outline-dark btn-sm">Print / Save as PDF</button></div>
+      <div id="brief-body"></div>
+    </div>
     <div class="card user-card" style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
       <div>
         <h3 style="margin:0 0 2px;">Goals &amp; KPIs</h3>
@@ -96,6 +127,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/js/supabase-config.js"></script>
 <script src="/js/auth.js"></script>
+<script src="/js/onboarding-brief.js"></script>
 <script src="/js/account.js"></script>
 </body>
 </html>

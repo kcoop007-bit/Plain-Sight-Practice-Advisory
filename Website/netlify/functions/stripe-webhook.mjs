@@ -3,7 +3,7 @@
 // client finished onboarding. It:
 //   #1  creates the client's Supabase account, stamped with the tier read from
 //       the actual payment amount, and records the purchase;
-//   #3  emails them a branded Meridian welcome with a secure link to set their
+//   #3  emails them a branded Plain Sight welcome with a secure link to set their
 //       password and get started (sent via Brevo).
 // Onboarding itself is captured on their first login (see resources.js).
 //
@@ -13,9 +13,9 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 //   BREVO_API_KEY
 // Optional:
-//   SITE_URL                   default https://meridianimplantadvisory.com
-//   REMINDER_FROM_EMAIL        default welcome@meridianimplantadvisory.com
-//   REMINDER_FROM_NAME         default "Meridian Implant Advisory"
+//   SITE_URL                   default https://plainsightpracticeadvisory.com
+//   REMINDER_FROM_EMAIL        default welcome@plainsightpracticeadvisory.com
+//   REMINDER_FROM_NAME         default "Plain Sight Practice Advisory"
 
 import crypto from "node:crypto";
 
@@ -60,18 +60,18 @@ async function gotrue(path, opts = {}) {
 }
 
 async function sendWelcomeEmail(email, tier, actionLink) {
-  const from = process.env.REMINDER_FROM_EMAIL || "welcome@meridianimplantadvisory.com";
-  const name = process.env.REMINDER_FROM_NAME || "Meridian Implant Advisory";
+  const from = process.env.REMINDER_FROM_EMAIL || "welcome@plainsightpracticeadvisory.com";
+  const name = process.env.REMINDER_FROM_NAME || "Plain Sight Practice Advisory";
   const label = TIER_LABEL[tier] || tier;
   const html = `
   <div style="font-family:Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;color:#151B23;">
     <div style="background:#0F1E2E;padding:28px 32px;text-align:center;">
-      <div style="font-family:Georgia,serif;color:#fff;font-size:22px;letter-spacing:.5px;">MERIDIAN <span style="color:#D9BD90;">IMPLANT ADVISORY</span></div>
+      <div style="font-family:Georgia,serif;color:#fff;font-size:22px;letter-spacing:.5px;">Plain Sight <span style="color:#D9BD90;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:3px;">PRACTICE ADVISORY</span></div>
     </div>
     <div style="padding:32px;">
       <p style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8C6D42;font-weight:bold;margin:0 0 6px;">Welcome</p>
       <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:26px;color:#0F1E2E;margin:0 0 10px;">You're enrolled in ${label}.</h1>
-      <p style="font-size:15px;line-height:1.6;color:#4A5568;">Thank you for becoming a Meridian client. Set your password to open your private portal and get started — it takes about a minute.</p>
+      <p style="font-size:15px;line-height:1.6;color:#4A5568;">Thank you for becoming a Plain Sight client. Set your password to open your private portal and get started — it takes about a minute.</p>
       <p style="text-align:center;margin:28px 0;">
         <a href="${actionLink}" style="background:#B8935F;color:#0F1E2E;text-decoration:none;font-weight:bold;padding:14px 30px;border-radius:4px;display:inline-block;">Set your password &amp; get started</a>
       </p>
@@ -82,7 +82,7 @@ async function sendWelcomeEmail(email, tier, actionLink) {
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": process.env.BREVO_API_KEY, "Content-Type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ sender: { email: from, name: name }, to: [{ email: email }], subject: "Welcome to Meridian — set your password to get started", htmlContent: html })
+    body: JSON.stringify({ sender: { email: from, name: name }, to: [{ email: email }], subject: "Welcome to Plain Sight — set your password to get started", htmlContent: html })
   });
   if (!r.ok) throw new Error("Brevo: " + r.status + " " + (await r.text()));
 }
@@ -141,7 +141,7 @@ export default async (req) => {
     } catch (e) { console.error("stripe-webhook membership insert:", String((e && e.message) || e)); }
 
     // #3 — generate a set-password link and send the branded welcome email.
-    const site = process.env.SITE_URL || "https://meridianimplantadvisory.com";
+    const site = process.env.SITE_URL || "https://plainsightpracticeadvisory.com";
     let actionLink = site + "/reset-password.html";
     try {
       const link = await gotrue("admin/generate_link", { method: "POST", body: JSON.stringify({ type: "recovery", email, redirect_to: site + "/reset-password.html" }) });

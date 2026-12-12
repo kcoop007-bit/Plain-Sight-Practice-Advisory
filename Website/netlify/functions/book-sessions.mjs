@@ -197,10 +197,10 @@ const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": 
 function buildIcs(created, address) {
   const z = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const fold = (t) => String(t).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n");
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Meridian Implant Advisory//Booking//EN", "METHOD:PUBLISH"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Plain Sight Practice Advisory//Booking//EN", "METHOD:PUBLISH"];
   for (const c of created) {
     const where = VIDEO.has(c.n) ? (c.meet || "Video call — link to follow") : (address || "");
-    lines.push("BEGIN:VEVENT", `UID:${c.eventId}@meridianimplantadvisory.com`, `DTSTAMP:${z(Date.now())}`,
+    lines.push("BEGIN:VEVENT", `UID:${c.eventId}@plainsightpracticeadvisory.com`, `DTSTAMP:${z(Date.now())}`,
       `DTSTART:${z(c.s)}`, `DTEND:${z(c.s + c.dur * 60000)}`, `SUMMARY:${fold(c.title)}`,
       `LOCATION:${fold(where)}`, `DESCRIPTION:${fold(VIDEO.has(c.n) && c.meet ? "Join: " + c.meet : "")}`, "END:VEVENT");
   }
@@ -222,7 +222,7 @@ async function sendConfirmation(user, created, address) {
       <td style="padding:10px 0 10px 16px;border-bottom:1px solid #E5E0D6;vertical-align:top;">${esc(fmtWhen(c.s, c.dur))}<br><span style="color:#6B7280;">${where}</span></td></tr>`;
   }).join("");
   const html = `<div style="font-family:Helvetica,Arial,sans-serif;max-width:620px;margin:0 auto;color:#151B23;">
-    <div style="background:#0F1E2E;padding:24px 32px;text-align:center;"><div style="font-family:Georgia,serif;color:#fff;font-size:20px;letter-spacing:.5px;">MERIDIAN <span style="color:#D9BD90;">IMPLANT ADVISORY</span></div></div>
+    <div style="background:#0F1E2E;padding:24px 32px;text-align:center;"><div style="font-family:Georgia,serif;color:#fff;font-size:20px;letter-spacing:.5px;">Plain Sight <span style="color:#D9BD90;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:3px;">PRACTICE ADVISORY</span></div></div>
     <div style="padding:28px 32px;">
       <h1 style="font-family:Georgia,serif;font-weight:normal;font-size:24px;color:#0F1E2E;margin:0 0 10px;">Your implementation schedule is booked.</h1>
       <p style="font-size:15px;line-height:1.6;color:#4A5568;">${esc(ob.practice_name || "Your practice")} — here are your onboarding call and all nine sessions. The attached calendar file adds every one to your calendar in one step. The onboarding call is for the practice owner <strong>and</strong> the office manager.</p>
@@ -233,11 +233,11 @@ async function sendConfirmation(user, created, address) {
     method: "POST",
     headers: { "api-key": (process.env.BREVO_API_KEY || "").trim(), "Content-Type": "application/json", accept: "application/json" },
     body: JSON.stringify({
-      sender: { email: process.env.REMINDER_FROM_EMAIL || "welcome@meridianimplantadvisory.com", name: process.env.REMINDER_FROM_NAME || "Meridian Implant Advisory" },
+      sender: { email: process.env.REMINDER_FROM_EMAIL || "welcome@plainsightpracticeadvisory.com", name: process.env.REMINDER_FROM_NAME || "Plain Sight Practice Advisory" },
       to, ...(bcc ? { bcc } : {}),
-      subject: "Your Meridian onboarding call and sessions are booked",
+      subject: "Your Plain Sight onboarding call and sessions are booked",
       htmlContent: html,
-      attachment: [{ name: "meridian-sessions.ics", content: Buffer.from(buildIcs(created, address)).toString("base64") }]
+      attachment: [{ name: "plainsight-sessions.ics", content: Buffer.from(buildIcs(created, address)).toString("base64") }]
     })
   });
   if (!r.ok) throw new Error("Brevo " + r.status + " " + (await r.text()));
@@ -307,12 +307,12 @@ export default async (req) => {
     try {
       for (const st of starts) {
         const isOB = st.n === 0;
-        const title = (practiceLabel ? practiceLabel + " — " : "") + (isOB ? "Meridian Onboarding Call (video): " : `Meridian Session ${st.n}: `) + STEPS[st.i].title;
+        const title = (practiceLabel ? practiceLabel + " — " : "") + (isOB ? "Plain Sight Onboarding Call (video): " : `Plain Sight Session ${st.n}: `) + STEPS[st.i].title;
         const ev = {
           summary: title,
           description: isOB
-            ? "Video call with the practice owner and office manager, before Session 1.\nAgenda: how implementation will run; the office manager's role and data entry; walkthrough of the client portal and resources.\nAdd the video link to this event and send it to the practice."
-            : `Session ${st.n} of 9 — Meridian implementation.\n${st.n > 1 ? "Opens with a 30-minute Implementation check-in on previous sessions.\n" : ""}Review the previous session's Next Steps and bring the Session ${st.n} worksheets.`,
+            ? "Video call with the practice owner and office manager, before Session 1.\nAgenda: how implementation will run; the office manager's role and data entry; walkthrough of the client portal and resources."
+            : `Session ${st.n} of 9 — Plain Sight implementation.\n${st.n > 1 ? "Opens with a 30-minute Implementation check-in on previous sessions.\n" : ""}Review the previous session's Next Steps and bring the Session ${st.n} worksheets.`,
           start: { dateTime: new Date(st.s).toISOString(), timeZone: "America/New_York" },
           end: { dateTime: new Date(st.s + st.dur * 60000).toISOString(), timeZone: "America/New_York" }
         };

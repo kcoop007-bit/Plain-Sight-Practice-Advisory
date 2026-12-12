@@ -27,14 +27,14 @@
           "\nEmail: " + data.email + "\nRole: " + data.role +
           "\n\n" + data.message
         );
-        window.location.href = "mailto:hello@meridianimplantadvisory.com?subject=" + subject + "&body=" + body;
+        window.location.href = "mailto:hello@plainsightpracticeadvisory.com?subject=" + subject + "&body=" + body;
         return;
       }
 
       status.textContent = "Sending...";
       var { error } = await client.from("leads").insert([data]);
       if (error) {
-        status.textContent = "Something went wrong — please email hello@meridianimplantadvisory.com directly.";
+        status.textContent = "Something went wrong — please email hello@plainsightpracticeadvisory.com directly.";
         status.style.color = "#B4423C";
       } else {
         form.reset();

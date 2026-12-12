@@ -15,7 +15,7 @@ This has two parts: (A) update the database, then (B) re-publish the site.
 2. On the dashboard you'll see your project (its name is under "Projects"). **Click it.**
 3. On the **left sidebar**, find and click the icon labeled **SQL Editor** (it looks like a small database/terminal symbol; hovering shows the name).
 4. Click the green **+ New query** button (top left of that panel).
-5. Now open the file **`supabase-schema-v2.sql`** — it's in your `Meridian Implant Advisory/Website` folder. Double-click to open it in TextEdit (or any text app).
+5. Now open the file **`supabase-schema-v2.sql`** — it's in your `Plain Sight Practice Advisory/Website` folder. Double-click to open it in TextEdit (or any text app).
 6. Select everything in that file: click inside it, then press **Cmd + A** (selects all), then **Cmd + C** (copies).
 7. Back in Supabase, click inside the big empty query box and press **Cmd + V** (pastes).
 8. Click the green **Run** button (bottom right of the query box), or press **Cmd + Enter**.
@@ -27,11 +27,11 @@ This has two parts: (A) update the database, then (B) re-publish the site.
 Your site files were updated on your computer; Netlify needs the new copy.
 
 1. Go to **https://app.netlify.com** and **log in**.
-2. Click your site in the list (it'll be named for meridianimplantadvisory.com).
+2. Click your site in the list (it'll be named for plainsightpracticeadvisory.com).
 3. Click the **Deploys** tab (top menu of the site page).
 4. You'll see a box that says **"Drag and drop your site output folder here"** (near the bottom of the Deploys page, or a **"Deploy manually"** area).
-5. Open a Finder window, navigate to your **`Meridian Implant Advisory`** folder, and **drag the `Website` folder** onto that drop box.
-6. Wait ~30–60 seconds. When it says **"Published,"** you're live. Visit **meridianimplantadvisory.com/resources.html** (log in) to see the new layout.
+5. Open a Finder window, navigate to your **`Plain Sight Practice Advisory`** folder, and **drag the `Website` folder** onto that drop box.
+6. Wait ~30–60 seconds. When it says **"Published,"** you're live. Visit **plainsightpracticeadvisory.com/resources.html** (log in) to see the new layout.
 
 ✅ **After Task 1:** the resource portal shows Staff vs Patient documents, training-module groups, and the pinned Training Booklet; the Specialists page shows the four training modules.
 
@@ -49,7 +49,7 @@ You already created the Brevo account. Two things to grab, plus one optional ste
 
 ### 2B — (Recommended) Verify your domain so reminders don't land in spam
 1. In Brevo, top-right account menu → **Senders, Domains & Dedicated IPs** → **Domains** tab → **Add a domain**.
-2. Type **meridianimplantadvisory.com** → Brevo shows you **3–4 DNS records** (rows of text labeled DKIM / SPF / DMARC).
+2. Type **plainsightpracticeadvisory.com** → Brevo shows you **3–4 DNS records** (rows of text labeled DKIM / SPF / DMARC).
 3. Your DNS is managed at **Cloudflare** (not Netlify — confirmed by your nameservers). Open a second browser tab → **https://dash.cloudflare.com** → click your domain → left sidebar **DNS → Records** → **+ Add record**, and copy each Brevo record across:
    - **Type** = match Brevo (TXT or CNAME). **Name** = Brevo's host (paste the front part if it's long; Cloudflare appends the domain). **Content/Target** = Brevo's value.
    - If the record is a **CNAME**, set **Proxy status** to **DNS only** (click the orange cloud so it turns grey). TXT records have no cloud.
@@ -113,7 +113,7 @@ Everything is coded and tested. To turn it all on:
    - `SUPABASE_URL` = `https://zesnsbxkiteqzggkckyz.supabase.co`
    - `SUPABASE_SERVICE_ROLE_KEY` = *(Supabase → Project Settings → API → service_role secret — private!)*
    - `BREVO_API_KEY` = *(Brevo → SMTP & API → API Keys)*
-   - Optional: `REMINDER_FROM_EMAIL` (default `reminders@meridianimplantadvisory.com`).
+   - Optional: `REMINDER_FROM_EMAIL` (default `reminders@plainsightpracticeadvisory.com`).
    The dispatcher (`netlify/functions/reminder-dispatch.mjs`) runs hourly automatically once deployed.
 4. **Booking (S3)** — no SQL needed: log in as admin → **Book a Session** page → "Add a session type," paste your **Calendly event links**. They appear for clients immediately.
 5. **New account pages** are linked from the "Your Account" nav bar: Resources · Goals & KPIs · Reminders · Book a Session. Admins also get **Manage user access** and **View goals** (per client) from the admin page.

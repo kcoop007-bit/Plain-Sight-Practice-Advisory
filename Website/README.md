@@ -1,19 +1,17 @@
-# Meridian Implant Advisory — Website
+# Plain Sight Practice Advisory — Website
 
 ## What's here
 
 A plain HTML/CSS/JS site (no build step, no npm needed) — 6 pages:
 
 - `index.html` — Home
-- `general-dentists.html` — For General Dentists
-- `specialists.html` — For Specialists
 - `events.html` — Events (Eventbrite embed)
 - `login.html` / `resources.html` — Client portal (Supabase auth + gated document library)
 
 ## Preview it locally
 
 ```
-cd "Meridian Implant Advisory"
+cd "Plain Sight Practice Advisory"
 python3 -m http.server 8420
 ```
 Then open http://localhost:8420/index.html — any browser works, no install needed.

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Meridian Implant Advisory — Design System
+   Plain Sight Practice Advisory — Design System
    ========================================================================== */
 
 :root {
@@ -19,7 +19,7 @@
   --white: #FFFFFF;
 
   /* Type system matches the printed Playbook + the logo:
-     Cormorant (display, matches "MERIDIAN"), Helvetica (body, matches "IMPLANT ADVISORY"). */
+     Cormorant (display, matches "Plain Sight"), Helvetica (body, matches "PRACTICE ADVISORY"). */
   --serif: "Cormorant", Georgia, "Times New Roman", serif;
   --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
@@ -202,7 +202,6 @@ section.hero {
   /* Globe logo as a faint background wash (Option C1), layered over the navy,
      sitting behind the decorative rings (::before/::after) and the content. */
   background:
-    url('/assets/images/meridian-globe-watermark.png') no-repeat right 120px top 250px / 500px auto,
     radial-gradient(1100px 620px at 82% -10%, rgba(184,147,95,0.16), transparent 60%),
     var(--ink);
   color: var(--white);

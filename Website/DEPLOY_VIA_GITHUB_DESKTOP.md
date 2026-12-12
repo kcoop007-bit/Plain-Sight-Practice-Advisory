@@ -15,7 +15,7 @@ Do the steps **in this order** so the live site never goes dark.
 ## STEP 1 — Netlify: point it at the Website folder (do this FIRST) ⏱ ~2 min
 
 1. Go to **https://app.netlify.com** and log in.
-2. Click your site (the meridianimplantadvisory.com one).
+2. Click your site (the plainsightpracticeadvisory.com one).
 3. Top menu: **Site configuration** (or **Site settings**).
 4. Left sidebar: **Build & deploy** → **Build settings** → click **Edit**.
 5. In **Base directory**, type:  `Website`
@@ -30,7 +30,7 @@ Do the steps **in this order** so the live site never goes dark.
 1. Open **GitHub Desktop**.
 2. Menu bar: **File → Add Local Repository…**
 3. Click **Choose…**, and select this folder:
-   **Desktop → Claude Projects → Meridian Implant Advisory**
+   **Desktop → Claude Projects → Plain Sight Practice Advisory**
 4. Click **Add Repository**.
 
 You'll now see a list of changes on the left. It should show:
@@ -55,7 +55,7 @@ That's it — Netlify sees the push and rebuilds automatically. Give it ~1–2 m
 
 ## STEP 4 — Confirm it's live ⏱ ~2 min
 
-1. Visit **https://meridianimplantadvisory.com/login.html** — you should now see the **Forgot password?** link.
+1. Visit **https://plainsightpracticeadvisory.com/login.html** — you should now see the **Forgot password?** link.
 2. Log in and check the account nav: **Resources · Goals & KPIs · Reminders · Book a Session**.
 
 If anything looks off, screenshot it and I'll sort it out.

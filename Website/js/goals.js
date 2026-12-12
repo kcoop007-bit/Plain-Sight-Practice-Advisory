@@ -230,7 +230,7 @@
     var blob = new Blob([csv], { type: "text/csv" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "meridian-goals-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.download = "plainsight-goals-" + new Date().toISOString().slice(0, 10) + ".csv";
     a.click();
     URL.revokeObjectURL(a.href);
   }
