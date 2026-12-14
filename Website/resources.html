@@ -99,8 +99,9 @@
             </select>
           </div>
           <div class="field">
-            <label for="up-module">Training module (optional)</label>
+            <label for="up-module">Training module or supplement section (optional)</label>
             <input type="text" id="up-module" list="module-list" placeholder="e.g., Training Booklet">
+            <p style="margin:6px 0 0; font-size:0.78rem; color:var(--text-faint);">Active Documents file themselves by title, in the supplement's order. Pick a section only to override that.</p>
             <datalist id="module-list">
               <option value="Training Booklet"></option>
             </datalist>
@@ -131,6 +132,7 @@
 <script src="/js/auth.js"></script>
 <script src="/js/access-logic.js"></script>
 <script src="/js/portal-mode.js"></script>
+<script src="/js/supplement-sections.js"></script>
 <script src="/js/resources.js"></script>
 </body>
 </html>

@@ -5,6 +5,10 @@
 //   2) Staff Documents   — grouped by training module
 //   3) Patient Documents — grouped by training module
 //   4) General           — anything left untagged (nothing gets hidden)
+// Active Documents are grouped the way the Active Documents supplement is
+// (Kevin, 2026-12-14): Part I by how often, Part II by the patient's stage,
+// Part III the reference sheets. The order comes from js/supplement-sections.js,
+// generated from the book's own supplement_order.py — never typed here.
 (function () {
   var CATEGORY_LABELS = { general: "General", gp: "For General Dentists", specialist: "For Specialists" };
   var PINNED_MODULE = "Training Booklet"; // always floats to the very top
@@ -121,6 +125,10 @@
       var mine = visible.filter(function (r) {
         return (r.section || "active-documents") === sec.key;
       });
+      if (sec.key === "active-documents" && window.SUPPLEMENT_SECTIONS) {
+        list.appendChild(renderSupplementBand(mine, sec.label, profile, isAdmin, client, sec.blurb));
+        return;
+      }
       list.appendChild(renderBand(mine, sec.label, sec.key === "playbook",
                                   profile, isAdmin, client, sec.blurb));
     });
@@ -193,6 +201,104 @@
     return band;
   }
 
+  // ---- Active Documents, in the supplement's order --------------------------
+  function norm(t) {
+    return String(t || "").toLowerCase().replace(/&/g, " and ")
+      .replace(/\.[a-z0-9]{2,4}$/, "").replace(/[^a-z0-9]+/g, " ").trim();
+  }
+
+  // -> { part, section, rank } or null. An explicit module naming a section wins;
+  // otherwise the upload's title is matched to a document title (rule 33: by name).
+  function placeOf(r) {
+    var parts = window.SUPPLEMENT_SECTIONS || [];
+    var mod = norm(r.module);
+    var title = norm(r.title), best = null, bestLen = 0;
+    for (var i = 0; i < parts.length; i++) {
+      for (var j = 0; j < parts[i].sections.length; j++) {
+        var sec = parts[i].sections[j];
+        if (mod && mod === norm(sec.name)) return { part: i, section: j, rank: 999 };
+        for (var k = 0; k < sec.docs.length; k++) {
+          var d = norm(sec.docs[k]);
+          var short = Math.min(d.length, title.length);
+          if (short >= 10 && (title.indexOf(d) === 0 || d.indexOf(title) === 0) && short > bestLen) {
+            best = { part: i, section: j, rank: k }; bestLen = short;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function renderSupplementBand(items, bandLabel, profile, isAdmin, client, blurb) {
+    var band = document.createElement("div");
+    band.style.marginBottom = "52px";
+    var h = document.createElement("h3");
+    h.style.margin = "0 0 18px";
+    h.textContent = bandLabel;
+    band.appendChild(h);
+    if (blurb) {
+      var sub = document.createElement("p");
+      sub.textContent = blurb + " Arranged like the Active Documents supplement: by when your team uses each one.";
+      sub.style.cssText = "margin:-8px 0 18px; font-size:0.86rem; color:var(--text-faint,#7A736A);";
+      band.appendChild(sub);
+    }
+
+    var parts = window.SUPPLEMENT_SECTIONS, buckets = {}, other = [];
+    items.forEach(function (r) {
+      var p = placeOf(r);
+      if (!p) { other.push(r); return; }
+      var key = p.part + ":" + p.section;
+      (buckets[key] = buckets[key] || []).push({ r: r, rank: p.rank });
+    });
+
+    if (!items.length && !isAdmin) {
+      var soon = document.createElement("p");
+      soon.textContent = "Coming soon.";
+      soon.style.cssText = "font-size:0.86rem; font-style:italic; color:var(--text-faint,#9A938A);";
+      band.appendChild(soon);
+      return band;
+    }
+
+    parts.forEach(function (part, i) {
+      var any = part.sections.some(function (_, j) { return buckets[i + ":" + j]; });
+      if (!any && !isAdmin) return;          // a client sees only shelves with something on them
+      var ph = document.createElement("h4");
+      ph.style.cssText = "margin:30px 0 4px; letter-spacing:0.08em; text-transform:uppercase; font-size:0.78rem; color:var(--gold-dim,#8C6D42);";
+      ph.textContent = part.numeral + " · " + part.title;
+      band.appendChild(ph);
+      part.sections.forEach(function (sec, j) {
+        var got = buckets[i + ":" + j];
+        if (!got && !isAdmin) return;
+        var sh = document.createElement("h4");
+        sh.style.cssText = "margin:18px 0 2px; color:var(--text-soft);";
+        sh.textContent = sec.name;
+        band.appendChild(sh);
+        var ss = document.createElement("p");
+        ss.textContent = sec.sub;
+        ss.style.cssText = "margin:0 0 10px; font-size:0.82rem; font-style:italic; color:var(--text-faint,#9A938A);";
+        band.appendChild(ss);
+        if (!got) {
+          var none = document.createElement("p");
+          none.textContent = "Nothing uploaded yet — " + sec.docs.length + " document(s) belong here.";
+          none.style.cssText = "font-size:0.8rem; color:var(--text-faint,#9A938A); margin:0 0 8px;";
+          band.appendChild(none);
+          return;
+        }
+        got.sort(function (a, b) { return a.rank - b.rank; })
+           .forEach(function (x) { band.appendChild(renderRow(x.r, isAdmin, client, profile)); });
+      });
+    });
+
+    if (other.length) {
+      var oh = document.createElement("h4");
+      oh.style.cssText = "margin:30px 0 10px; color:var(--text-soft);";
+      oh.textContent = "Other documents";
+      band.appendChild(oh);
+      other.forEach(function (r) { band.appendChild(renderRow(r, isAdmin, client, profile)); });
+    }
+    return band;
+  }
+
   function renderRow(r, isAdmin, client, profile) {
     var row = document.createElement("div");
     row.className = "card";
@@ -255,6 +361,17 @@
     var pinnedInput = document.getElementById("up-pinned");
     var status = document.getElementById("upload-status");
     var pendingFile = null;
+
+    // Offer the supplement's sections in the module box. Active Documents file
+    // themselves by title; a section typed here only overrides that.
+    var dl = document.getElementById("module-list");
+    (window.SUPPLEMENT_SECTIONS || []).forEach(function (part) {
+      part.sections.forEach(function (sec) {
+        var o = document.createElement("option");
+        o.value = sec.name;
+        dl && dl.appendChild(o);
+      });
+    });
 
     function setFile(file) {
       pendingFile = file;
