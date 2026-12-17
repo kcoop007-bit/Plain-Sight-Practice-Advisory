@@ -1,6 +1,6 @@
 // Powers welcome.html — the post-payment confirmation page.
 // Confirms the Stripe payment (verify-session) and reassures the client that
-// their account is created and a set-password email is on the way. The actual
+// their account is created and a create-account email is on the way. The actual
 // account creation + branded email happen server-side in the stripe-webhook
 // function the instant payment clears, so this page is just confirmation.
 (function () {

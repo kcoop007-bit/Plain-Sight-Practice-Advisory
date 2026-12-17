@@ -56,6 +56,22 @@
     meta.textContent = [p.full_name, p.practice_name, p.client_type ? p.client_type.toUpperCase() : null]
       .filter(Boolean).join(" · ") || "—";
     left.appendChild(meta);
+
+    // Account created (profiles.account_created_at, schema v10) — flags paid
+    // portal clients who have not yet created their account from the welcome email.
+    if (!isAdmin && (p.membership_tier === "silver" || p.membership_tier === "gold")) {
+      var acct = document.createElement("div");
+      acct.style.cssText = "font-size:0.82rem; margin-top:4px;";
+      if (p.account_created_at) {
+        acct.className = "muted";
+        acct.textContent = "Account created " + new Date(p.account_created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      } else {
+        acct.style.color = "#B4423C";
+        acct.style.fontWeight = "600";
+        acct.textContent = "Account not created yet — welcome email not acted on";
+      }
+      left.appendChild(acct);
+    }
     card.appendChild(left);
 
     var right = document.createElement("div");

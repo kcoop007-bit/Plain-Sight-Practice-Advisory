@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Create Your Account — Plain Sight Practice Advisory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/assets/images/plainsight-favicon.svg">
+<link rel="apple-touch-icon" href="/assets/images/plainsight-favicon.png">
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+
+<div id="header-slot"></div>
+
+<section class="soft" style="padding:96px 0; min-height:70vh; display:flex; align-items:center;">
+  <div class="container" style="max-width:440px;">
+    <div class="card">
+      <span class="eyebrow">Welcome</span>
+
+      <!-- Opened from the welcome email: choose a password, then straight to onboarding -->
+      <div id="create-view" style="display:none;">
+        <h2 style="font-size:1.6rem;">Create your account</h2>
+        <p style="font-size:0.9rem; color:var(--text-soft);">Choose the password you'll use to sign in to your Plain Sight portal.</p>
+        <form id="create-form">
+          <div class="field">
+            <label for="ca-email">Email (your username)</label>
+            <input type="email" id="ca-email" required autocomplete="username">
+          </div>
+          <div class="field">
+            <label for="ca-pw">Password</label>
+            <input type="password" id="ca-pw" required minlength="8" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label for="ca-confirm">Confirm password</label>
+            <input type="password" id="ca-confirm" required minlength="8" autocomplete="new-password">
+          </div>
+          <p style="font-size:0.8rem; color:var(--text-faint); margin-top:-6px;">At least 8 characters.</p>
+          <button type="submit" id="ca-submit" class="btn btn-primary" style="width:100%; justify-content:center;">Create account</button>
+          <p id="create-status" style="margin:14px 0 0; font-size:0.85rem;"></p>
+        </form>
+      </div>
+
+      <!-- Link missing, expired or already used: send a fresh one -->
+      <div id="resend-view" style="display:none;">
+        <h2 style="font-size:1.6rem;">Create your account</h2>
+        <p id="resend-reason" style="font-size:0.9rem; color:var(--text-soft);">This page opens from the link in your Plain Sight welcome email.</p>
+        <p style="font-size:0.9rem; color:var(--text-soft);">Enter the email you enrolled with and we'll send you a fresh link.</p>
+        <form id="resend-form">
+          <div class="field">
+            <label for="rs-email">Email</label>
+            <input type="email" id="rs-email" required autocomplete="username">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Email me a new link</button>
+          <p id="resend-status" style="margin:14px 0 0; font-size:0.85rem;"></p>
+        </form>
+        <p style="margin-top:22px; font-size:0.85rem;">Already created your account? <a href="/login.html" style="color:var(--gold-dim); font-weight:600;">Log in</a></p>
+      </div>
+
+      <div id="not-configured" style="display:none;">
+        <p>The client portal isn't fully set up yet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="footer-slot"></div>
+
+<script src="/js/include.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/js/supabase-config.js"></script>
+<script src="/js/create-account.js"></script>
+</body>
+</html>
