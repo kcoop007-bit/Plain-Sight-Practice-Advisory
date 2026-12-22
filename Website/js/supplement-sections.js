@@ -135,14 +135,7 @@ window.SUPPLEMENT_SECTIONS = [
      "Appointment Flow — Overdenture, New Denture Made",
      "Appointment Flow — All-on-X, Provisional Delivered the Day of Surgery",
      "Appointment Flow — All-on-X, Lab Provisional Delivered the Next Day",
-     "Informed Consent & Financial Disclosure — Fee-for-Service Treatment"
-    ]
-   },
-   {
-    "no": "12",
-    "name": "Surgery day",
-    "sub": "the consent visit, the morning of surgery, and the days either side",
-    "docs": [
+     "Informed Consent & Financial Disclosure — Fee-for-Service Treatment",
      "Consent Presentation Schedule",
      "Informed Consent for Extraction of Teeth",
      "Informed Consent for Bone Grafting",
@@ -150,7 +143,14 @@ window.SUPPLEMENT_SECTIONS = [
      "Informed Consent for Immediate Implant Placement",
      "Informed Consent for Implant-Supported Removable Denture (Overdenture)",
      "Informed Consent for Implant-Supported Fixed Denture",
-     "Informed Consent Addendum — All-on-X Provisional Phase and Design Approval",
+     "Informed Consent Addendum — All-on-X Provisional Phase and Design Approval"
+    ]
+   },
+   {
+    "no": "12",
+    "name": "Surgery day",
+    "sub": "the morning of surgery, and the days either side",
+    "docs": [
      "Worksheet 5 — Local Hemostasis Protocol (Anticoagulated Patient)",
      "Patient Readiness Checklist",
      "Pre-Op Room Setup Checklist"
