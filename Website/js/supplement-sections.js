@@ -162,7 +162,8 @@ window.SUPPLEMENT_SECTIONS = [
     "sub": "after the case is delivered",
     "docs": [
      "Definitive Prosthesis Design Approval",
-     "Authorization for Use of Photographs, Video and Statements"
+     "Authorization for Use of Photographs, Video and Statements",
+     "Worksheet 6 — Implant Record: Placement, Delivery and Recall"
     ]
    }
   ]
