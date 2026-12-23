@@ -1,7 +1,7 @@
 // Powers resources.html: auth-gated resource library.
 // Admin: drag-and-drop upload with document-type (Staff/Patient), training
 // module, and a "pin to top" flag. Everyone: browse/download, organized as
-//   1) Pinned modules (e.g. Training Booklet) — absolute top of the page
+//   1) Pinned modules (e.g. The Playbook) — absolute top of the page
 //   2) Staff Documents   — grouped by training module
 //   3) Patient Documents — grouped by training module
 //   4) General           — anything left untagged (nothing gets hidden)
@@ -11,7 +11,7 @@
 // generated from the book's own supplement_order.py — never typed here.
 (function () {
   var CATEGORY_LABELS = { general: "General", gp: "For General Dentists", specialist: "For Specialists" };
-  var PINNED_MODULE = "Training Booklet"; // always floats to the very top
+  var PINNED_MODULE = "The Playbook"; // always floats to the very top
 
   async function main() {
     var client = window.getSupabaseClient && window.getSupabaseClient();

@@ -74,11 +74,11 @@
       frequency: "quarterly",
       day_of_month: 1,
       time_local: "08:00",
-      goal: "Score last quarter honestly, then set two to four objectives for the next one.",
+      goal: "Score last quarter honestly, then set up to three objectives for the next one.",
       agenda: [
         "Score every key result from last quarter: hit, missed, or abandoned.",
         "Update Baseline / Target / Where we are now on the tracker.",
-        "Set 2–4 objectives for the coming quarter — no more.",
+        "Set up to three objectives for the coming quarter, each key result with a number, an owner and a due date.",
         "Remember the rule: if it isn't on the tracker, it doesn't get a bonus."
       ],
       docs: [{ label: "Quarterly Clinical Milestone Tracker", href: RES + "#quarterly-clinical-milestone-tracker" }]
