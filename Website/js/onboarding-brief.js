@@ -90,7 +90,7 @@
       if (bl.implant_revenue_per_mo == null || bl.avg_case_value == null) {
         add(3, "Know the numbers",
           "Implant revenue per month and/or average case value weren't available.",
-          "Ask who can pull these from the practice management software. Session 1 (Purpose, Offer & Your Numbers) starts from them.");
+          "Ask who can pull these from the practice management software. Session 2 (Purpose, Offer & Your Numbers) starts from them.");
       }
     }
 
@@ -117,7 +117,7 @@
     if (missingTech.length) {
       add(3, "Equipment gaps",
         "Not in the practice today: " + missingTech.join(", ") + ".",
-        "Note which sessions assume this equipment (Session 7 Surgery Day and Session 8 Digital Workflow) and whether to access it through a partner or plan a purchase.");
+        "Note which sessions assume this equipment (Session 7: Digital Workflow and Surgery Day) and whether to access it through a partner or plan a purchase.");
     }
     if (Array.isArray(ob.team_access) && ob.team_access.length) {
       add(3, "Portal logins for the team",

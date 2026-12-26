@@ -53,7 +53,59 @@
     document.getElementById("export-csv").addEventListener("click", exportCsv);
     document.getElementById("export-pdf").addEventListener("click", function () { window.print(); });
 
+    await setupGate(auth.profile);
     await load();
+  }
+
+  // ---- Competency-check gate ------------------------------------------------
+  // The Playbook (Staff Education, 2026-12-25): every team member passes the Staff
+  // Education Competency Check before the annual vision session. Until it is
+  // recorded, yearly goals (the annual vision) stay closed. Recorded in
+  // profiles.competency_check_passed_at (schema v11). If that column is not there
+  // yet, the gate stays hidden and nothing is locked.
+  var gateLocked = false;
+
+  async function setupGate(ownProfile) {
+    var p = ownProfile;
+    if (!editable) {
+      var r = await client.from("profiles").select("*").eq("id", targetUserId).maybeSingle();
+      p = r.data;
+    }
+    if (!p || !Object.prototype.hasOwnProperty.call(p, "competency_check_passed_at")) return; // v11 not applied
+    if (p.role === "admin" && editable) return;  // admins have no team to gate
+    var card = document.getElementById("competency-gate");
+    card.style.display = "";
+    if (p.competency_check_passed_at) return gateDone(p.competency_check_passed_at);
+
+    gateLocked = true;
+    var opt = document.querySelector('#gf-period option[value="yearly"]');
+    if (opt) { opt.disabled = true; opt.textContent = "Yearly (opens after the competency check)"; }
+    if (!editable) {
+      document.getElementById("cg-open").style.display = "none";
+      var d = document.getElementById("cg-done");
+      d.style.display = ""; d.style.color = "#B4423C";
+      d.textContent = "Not recorded yet — yearly goals are closed for this client.";
+      return;
+    }
+    var box = document.getElementById("cg-confirm"), btn = document.getElementById("cg-record");
+    box.addEventListener("change", function () { btn.disabled = !box.checked; });
+    btn.addEventListener("click", async function () {
+      var st = document.getElementById("cg-status");
+      btn.disabled = true; st.textContent = "Saving…"; st.style.color = "var(--text-faint)";
+      var res = await client.rpc("mark_competency_check_passed");
+      if (res.error) { st.textContent = res.error.message; st.style.color = "#B4423C"; btn.disabled = false; return; }
+      gateLocked = false;
+      if (opt) { opt.disabled = false; opt.textContent = "Yearly"; }
+      gateDone(new Date().toISOString());
+      renderPeriods();
+    });
+  }
+
+  function gateDone(when) {
+    document.getElementById("cg-open").style.display = "none";
+    var d = document.getElementById("cg-done");
+    d.style.display = ""; d.style.color = "#2E7D4F";
+    d.textContent = "Recorded " + new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + " — every team member has passed. Yearly goals are open.";
   }
 
   function show(s){var e=document.querySelector(s);if(e)e.style.display="";}
@@ -90,6 +142,13 @@
       var h = document.createElement("h3");
       h.textContent = p.label + " goals";
       block.appendChild(h);
+
+      if (p.key === "yearly" && gateLocked) {
+        var lock = document.createElement("p");
+        lock.style.cssText = "color:var(--gold-dim); font-size:0.9rem; font-weight:600;";
+        lock.textContent = "Opens once every team member has passed the Staff Education Competency Check (see above).";
+        block.appendChild(lock);
+      }
 
       if (!goals.length) {
         var none = document.createElement("p");
@@ -204,6 +263,10 @@
     e.preventDefault();
     var status = document.getElementById("goal-status");
     status.textContent = "Saving…"; status.style.color = "var(--text-faint)";
+    if (gateLocked && document.getElementById("gf-period").value === "yearly") {
+      status.textContent = "Yearly goals open once every team member has passed the Staff Education Competency Check.";
+      status.style.color = "#B4423C"; return;
+    }
     var res = await client.from("goals").insert([{
       user_id: viewerId,
       period: document.getElementById("gf-period").value,

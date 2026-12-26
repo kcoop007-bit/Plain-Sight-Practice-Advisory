@@ -18,14 +18,14 @@ const SESSIONS = [
   // Durations INCLUDE a 30-minute Implementation check-in at the START of Sessions 2-9
   // (questions on prior sessions, implementation, issues) - ruled by Kevin 2026-11-11.
   // Content time = dur - 30 for sessions 2-9; Session 1 has no check-in.
-  { n: 1, title: "Purpose, Offer & Your Numbers",           dur: 90  },
-  { n: 2, title: "The Biology, and How We Say It",          dur: 210 },
+  { n: 1, title: "The Biology, and How We Say It",          dur: 180 },
+  { n: 2, title: "Purpose, Offer & Your Numbers",           dur: 120 },
   { n: 3, title: "Finding the Patients You Already Have",   dur: 150 },
   { n: 4, title: "The Consult: Knowing & Presenting",       dur: 210 },
   { n: 5, title: "Money, Coding & Consent",                 dur: 120  },
   { n: 6, title: "Case Selection & Treatment Planning",     dur: 210 },
-  { n: 7, title: "Surgery Day: Kit, Guide & Protocol",      dur: 120  },
-  { n: 8, title: "Digital Workflow & Restorative",          dur: 150 },
+  { n: 7, title: "Surgery Day: Kit, Guide & Protocol",      dur: 180 },
+  { n: 8, title: "Restorations & Labs",                     dur: 105 },
   { n: 9, title: "Keeping It: Peri-Implantitis & Full-Arch", dur: 180 }
 ];
 const GAP_MIN = 14, GAP_MAX = 21, LEAD = 10, WORKSTART = 9, WORKEND = 17, BUFFER = 0;

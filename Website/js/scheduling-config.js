@@ -21,14 +21,14 @@ window.MERIDIAN_SCHED = {
     // Durations INCLUDE a 30-minute Implementation check-in at the START of Sessions 2-9
   // (questions on prior sessions, implementation, issues) - ruled by Kevin 2026-11-11.
   // Content time = dur - 30 for sessions 2-9; Session 1 has no check-in.
-  { n: 1, title: "Purpose, Offer & Your Numbers",            dur: 90,  remote: false },
-    { n: 2, title: "The Biology, and How We Say It",            dur: 210, remote: false },
+  { n: 1, title: "The Biology, and How We Say It",            dur: 180, remote: false },
+    { n: 2, title: "Purpose, Offer & Your Numbers",             dur: 120, remote: false },
     { n: 3, title: "Finding the Patients You Already Have",     dur: 150, remote: false },
     { n: 4, title: "The Consult: Knowing & Presenting",         dur: 210, remote: false },
     { n: 5, title: "Money, Coding & Consent",                   dur: 120,  remote: true  },
     { n: 6, title: "Case Selection & Treatment Planning",       dur: 210, remote: false },
-    { n: 7, title: "Surgery Day: Kit, Guide & Protocol",        dur: 120,  remote: false },
-    { n: 8, title: "Digital Workflow & Restorative",            dur: 150, remote: true  },
+    { n: 7, title: "Surgery Day: Kit, Guide & Protocol",        dur: 180, remote: false },
+    { n: 8, title: "Restorations & Labs",                       dur: 105, remote: true  },
     { n: 9, title: "Keeping It: Peri-Implantitis & Full-Arch",  dur: 180, remote: true  }
   ],
   // A 30-minute onboarding call sits one week ahead of Session 1 for Silver and

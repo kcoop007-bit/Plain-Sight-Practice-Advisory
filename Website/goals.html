@@ -49,6 +49,23 @@
 
     <div id="admin-banner" style="display:none; margin:16px 0; padding:12px 16px; background:var(--paper-soft); border:1px solid var(--paper-line); border-radius:var(--radius); font-size:0.88rem; color:var(--text-soft);"></div>
 
+    <!-- Competency-check gate (Playbook, Staff Education, 2026-12-25): every team member
+         passes the Staff Education Competency Check before the annual vision session. -->
+    <div class="card no-print" id="competency-gate" style="display:none; margin:24px 0 0; border-left:4px solid var(--gold-dim);">
+      <span class="eyebrow">Before your annual vision session</span>
+      <h3 style="margin:4px 0 8px;">Every team member passes the Staff Education Competency Check first</h3>
+      <p style="color:var(--text-soft); font-size:0.95rem; margin:0 0 12px;">The team learns the biology before it sets the shared goal, so the vision is written by people who can explain why it matters. Yearly goals open here once the check is recorded.</p>
+      <div id="cg-open">
+        <label style="display:flex; gap:10px; align-items:flex-start; font-size:0.92rem; margin-bottom:12px;">
+          <input type="checkbox" id="cg-confirm" style="margin-top:4px;">
+          <span>Every member of our team has passed the Staff Education Competency Check.</span>
+        </label>
+        <button type="button" id="cg-record" class="btn btn-primary btn-sm" disabled>Record it and open yearly goals</button>
+        <p id="cg-status" style="margin:10px 0 0; font-size:0.85rem;"></p>
+      </div>
+      <p id="cg-done" style="display:none; margin:0; color:#2E7D4F; font-size:0.92rem; font-weight:600;"></p>
+    </div>
+
     <div class="card" style="margin:24px 0 36px;">
       <h3 style="margin-top:0;">Progress overview</h3>
       <canvas id="kpi-chart" height="110"></canvas>
