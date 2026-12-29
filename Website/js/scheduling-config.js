@@ -25,7 +25,7 @@ window.MERIDIAN_SCHED = {
     { n: 2, title: "Purpose, Offer & Your Numbers",             dur: 120, remote: false },
     { n: 3, title: "Finding the Patients You Already Have",     dur: 150, remote: false },
     { n: 4, title: "The Consult: Knowing & Presenting",         dur: 210, remote: false },
-    { n: 5, title: "Money, Coding & Consent",                   dur: 120,  remote: true  },
+    { n: 5, title: "Scheduling, Coding & the Money",            dur: 120,  remote: true  },
     { n: 6, title: "Case Selection & Treatment Planning",       dur: 210, remote: false },
     { n: 7, title: "Surgery Day: Kit, Guide & Protocol",        dur: 180, remote: false },
     { n: 8, title: "Restorations & Labs",                       dur: 105, remote: true  },

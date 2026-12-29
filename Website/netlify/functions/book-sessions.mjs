@@ -22,7 +22,7 @@ const SESSIONS = [
   { n: 2, title: "Purpose, Offer & Your Numbers",           dur: 120 },
   { n: 3, title: "Finding the Patients You Already Have",   dur: 150 },
   { n: 4, title: "The Consult: Knowing & Presenting",       dur: 210 },
-  { n: 5, title: "Money, Coding & Consent",                 dur: 120  },
+  { n: 5, title: "Scheduling, Coding & the Money",          dur: 120  },
   { n: 6, title: "Case Selection & Treatment Planning",     dur: 210 },
   { n: 7, title: "Surgery Day: Kit, Guide & Protocol",      dur: 180 },
   { n: 8, title: "Restorations & Labs",                     dur: 105 },

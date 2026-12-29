@@ -85,7 +85,7 @@
       if (bl.offers_financing === false) {
         add(2, "No patient financing",
           "The practice doesn't offer patient financing.",
-          "Discuss adding a financing partner before Session 5 (Money, Coding & Consent) — cost is the most common reason a case stalls.");
+          "Discuss adding a financing partner before Session 5 (Scheduling, Coding & the Money) — cost is the most common reason a case stalls.");
       }
       if (bl.implant_revenue_per_mo == null || bl.avg_case_value == null) {
         add(3, "Know the numbers",
