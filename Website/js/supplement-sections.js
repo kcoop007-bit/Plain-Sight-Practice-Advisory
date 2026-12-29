@@ -127,6 +127,7 @@ window.SUPPLEMENT_SECTIONS = [
      "Document 4 — Frequently Asked Questions",
      "Document 5 — Your Next Step",
      "Document 6 — What Our Patients Say",
+     "Appointment Flow — Single Implant, Healed Site",
      "Appointment Flow — Immediate Placement, One-Stage Healing",
      "Appointment Flow — Immediate Placement, Two-Stage Healing",
      "Appointment Flow — Delayed Placement, One-Stage Healing",
