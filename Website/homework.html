@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homework — Plain Sight Practice Advisory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/assets/images/plainsight-favicon.svg">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  .hw-top { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; } .hw-top h3 { margin:0 0 4px; font-size:1.3rem; }
+  .hw-card, .hw-progress { padding:18px 20px; margin-bottom:14px; } .hw-call { border-left:4px solid #B4423C; }
+  .hw-tag { font-size:0.78rem; font-weight:700; border-radius:99px; padding:3px 11px; white-space:nowrap; background:#F1ECE2; color:#7A5C33; } .hw-tag.ok { background:#E6F2EA; color:#2E7D4F; } .hw-tag.late { background:#F9E9E7; color:#B4423C; }
+  .hw-sm { font-size:0.9rem; margin:0 0 6px; } .hw-link { display:inline-block; font-weight:600; color:var(--gold-dim); margin:4px 16px 4px 0; } .hw-entry { margin:8px 0 0; color:var(--ink); }
+  .hw-ask { background:var(--paper-soft); border-left:3px solid var(--gold); padding:14px; margin-top:12px; } .hw-q { font-weight:600; color:var(--ink); margin:0 0 8px; }
+  .hw-ask label, .hw-date label { display:block; font-size:0.88rem; font-weight:600; margin:0 0 4px; } .hw-ask input, .hw-ask textarea { width:100%; padding:11px; margin:0 0 10px; font-size:16px; }
+  .hw-date { margin-top:12px; } .hw-date input { padding:9px; font-size:16px; margin:0 8px 6px 0; } .hw-text { background:none; border:0; color:var(--gold-dim); font:inherit; font-weight:600; text-decoration:underline; padding:11px 0; margin-right:14px; cursor:pointer; }
+  .hw-ask .btn { margin-right:14px; } .hw-err { color:#B4423C; font-size:0.9rem; font-weight:600; margin:8px 0 0; } .hw-bar { height:10px; background:var(--paper-line); border-radius:9px; overflow:hidden; margin:8px 0 12px; } .hw-bar i { display:block; height:100%; background:var(--gold); }
+</style>
+</head>
+<body>
+
+<div id="header-slot"></div>
+<section class="soft" id="loading" style="padding:96px 0; text-align:center;"><div class="container"><p>Loading...</p></div></section>
+<section id="not-configured" style="display:none; padding:96px 0;"><div class="container narrow center"><h2>Not available yet</h2></div></section>
+<section id="denied" style="display:none; padding:96px 0;"><div class="container narrow center"><h2>Admins only</h2></div></section>
+<section id="panel" style="display:none; padding:48px 0 90px;">
+  <div class="container" style="max-width:760px;">
+    <span class="eyebrow">Admin Portal</span>
+    <h1 style="font-size:2.1rem;">Homework across clients</h1>
+    <p>The clients who need you come first. <a href="/admin.html" class="hw-link">Accounts</a></p>
+    <p id="hw-status" class="hw-err" role="alert"></p>
+    <div id="hw-overview"></div>
+  </div>
+</section>
+<div id="footer-slot"></div>
+
+<script src="/js/include.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/js/supabase-config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/access-logic.js"></script>
+<script src="/js/sessions.js"></script>
+</body>
+</html>

@@ -72,7 +72,10 @@
       } catch (err) { console.warn("mark_account_created:", err); }
 
       say("create-status", "Account created. Taking you to a few questions about your practice…", "ok");
-      setTimeout(function () { window.location.replace("/onboarding.html"); }, 900);
+      var own = null;
+      try { own = (await client.from("practice_owners").select("practice_id").maybeSingle()).data; } catch (err) { /* not an owner */ }
+      if (own) say("create-status", "Account created. Opening your practice…", "ok");
+      setTimeout(function () { window.location.replace(own ? "/sessions.html" : "/onboarding.html"); }, 900);
     });
 
     $("resend-form").addEventListener("submit", async function (e) {

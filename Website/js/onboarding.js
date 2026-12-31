@@ -167,16 +167,8 @@
     var up = await client.from("onboarding_responses").upsert(payload, { onConflict: "user_id" });
     if (up.error) { status.textContent = "Couldn't save: " + up.error.message; status.style.color = "#B4423C"; return; }
 
-    // profiles.client_type is what actually targets the resource library, so it
-    // has to be kept in step with the answer above. Previously it was only ever
-    // set by hand in SQL, which meant every new client saw the general list.
-    var ptypeVal = val("ob-ptype");
-    if (ptypeVal === "gp" || ptypeVal === "specialist") {
-      var pu = await client.from("profiles")
-        .update({ client_type: ptypeVal, updated_at: new Date().toISOString() })
-        .eq("id", user.id);
-      if (pu.error) console.warn("Could not set client_type:", pu.error.message);
-    }
+    // The practice type above decides which library files a client sees. The database
+    // copies it to the account (schema v14); a client has no permission to do that here.
 
     // Immutable acceptance record.
     var wa = await client.from("waiver_acceptances").insert([{

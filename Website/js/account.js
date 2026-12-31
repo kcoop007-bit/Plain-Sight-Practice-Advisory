@@ -50,6 +50,28 @@
     renderProfile();
     renderAccess();
     renderBrief();
+    renderOwner();
+  }
+
+  // The owner gets their own login, linked to this practice (schema v14).
+  async function renderOwner() {
+    if (profile.role === "admin" || ["silver", "gold"].indexOf(profile.membership_tier) === -1) return;
+    var isOwner = await client.from("practice_owners").select("practice_id").eq("owner_id", targetId).maybeSingle();
+    if (isOwner.error || isOwner.data) return;                       // not switched on yet, or this is an owner's login
+    var r = await client.from("practice_owners").select("owner_id").eq("practice_id", targetId);
+    var ids = (r.data || []).map(function (x) { return x.owner_id; });
+    var p = ids.length ? await client.from("profiles").select("email").in("id", ids) : { data: [] };
+    document.getElementById("owner-card").style.display = "";
+    document.getElementById("owner-now").textContent = p.data && p.data.length ? "Owner: " + p.data.map(function (x) { return x.email; }).join(", ") : "No owner login yet. The owner sees progress and goals, and can't change them.";
+    document.getElementById("owner-form").onsubmit = async function (e) {
+      e.preventDefault(); setStatus("Creating the owner login…");
+      var s = await client.auth.getSession();
+      var q = await fetch("/.netlify/functions/add-owner", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.data.session.access_token },
+        body: JSON.stringify({ practice_id: targetId, email: document.getElementById("owner-email").value.trim() }) });
+      var d = await q.json().catch(function () { return {}; });
+      setStatus(q.ok ? d.message : d.error || "Something went wrong.", q.ok ? "#2E7D4F" : "#B4423C");
+      if (q.ok) renderOwner();
+    };
   }
 
   // Onboarding Call Brief: summary of the client's onboarding + baseline answers

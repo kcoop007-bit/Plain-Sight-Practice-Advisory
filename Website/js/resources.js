@@ -12,6 +12,8 @@
 (function () {
   var CATEGORY_LABELS = { general: "General", gp: "For General Dentists", specialist: "For Specialists" };
   var PINNED_MODULE = "The Playbook"; // always floats to the very top
+  var NOT_TAUGHT = {};                // sessions this practice has not had yet
+  var ONLY = +new URLSearchParams(window.location.search).get("session") || null; // from sessions.html
 
   async function main() {
     var client = window.getSupabaseClient && window.getSupabaseClient();
@@ -32,7 +34,9 @@
       return;
     }
 
-    if (!isAdminEarly) {
+    // An owner signs in to look at a practice that has already done its set-up.
+    var link = isAdminEarly ? null : (await client.from("practice_owners").select("practice_id").eq("owner_id", auth.user.id).maybeSingle()).data;
+    if (!isAdminEarly && !link) {
       var ob = await client.from("onboarding_responses").select("user_id").eq("user_id", auth.user.id).maybeSingle();
       if (!ob.error && !ob.data) { window.location.href = "/onboarding.html"; return; }
 
@@ -42,13 +46,11 @@
         var cs = await client.from("client_sessions").select("id").eq("user_id", auth.user.id).limit(1);
         if (!cs.error && (!cs.data || cs.data.length === 0)) { window.location.href = "/scheduling.html"; return; }
       }
-
-      // Last gate: KPI baselines. Runs AFTER onboarding and scheduling so the
-      // order of the funnel is profile -> sessions -> baselines -> portal.
-      if (window.MeridianAccess.needsBaselines(auth.profile)) {
-        window.location.href = "/baselines.html";
-        return;
-      }
+      // Baselines no longer hold this page back (Kevin, 2026-12-31). Only goals.html waits for them.
+    }
+    if (!isAdminEarly) {
+      var st = await client.rpc("homework_status");
+      (st.data || []).forEach(function (x) { if (x.status === "upcoming") NOT_TAUGHT[x.session] = true; });
     }
 
     hide("#loading");
@@ -105,6 +107,13 @@
     if (res.error) {
       list.innerHTML = '<p style="color:#B4423C;">Could not load resources: ' + res.error.message + "</p>";
       return;
+    }
+
+    if (ONLY) {
+      var note = document.createElement("p"), all = document.createElement("a");
+      note.textContent = "Showing the materials for Session " + ONLY + ". ";
+      all.href = "/resources.html"; all.textContent = "Show everything"; note.appendChild(all); list.appendChild(note);
+      res.data = res.data.filter(function (r) { return r.session === ONLY; });
     }
 
     // Visibility: admins see all; clients see general + their own client_type.
@@ -309,6 +318,12 @@
     title.style.fontWeight = "600";
     title.textContent = r.title;
     left.appendChild(title);
+    if (r.session && (isAdmin || NOT_TAUGHT[r.session])) {
+      var chip = document.createElement("span");
+      chip.textContent = "Taught in Session " + r.session;
+      chip.style.cssText = "display:inline-block; margin-top:4px; padding:2px 10px; border-radius:99px; background:#F1ECE2; color:#7A5C33; font-size:0.76rem; font-weight:700;";
+      left.appendChild(chip);
+    }
     if (r.description) {
       var desc = document.createElement("div");
       desc.style.cssText = "color:var(--text-faint); font-size:0.85rem; margin-top:2px;";
@@ -409,6 +424,7 @@
         section: (document.getElementById("up-section") || {}).value || "active-documents",
         audience: audienceSelect.value || null,
         module: moduleInput.value.trim() || null,
+        session: +document.getElementById("up-session").value || null,
         pinned: !!pinnedInput.checked
       }])).error;
       if (rowErr) { status.textContent = "Saved file, but failed to record it: " + rowErr.message; status.style.color = "#B4423C"; return; }

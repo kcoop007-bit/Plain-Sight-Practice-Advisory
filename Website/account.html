@@ -107,6 +107,15 @@
       <div id="access-controls"></div>
     </div>
 
+    <div class="card user-card" id="owner-card" style="display:none;">
+      <h3 style="margin:0 0 4px;">Owner login</h3>
+      <p class="muted" id="owner-now" style="margin:0 0 10px;"></p>
+      <form id="owner-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <input type="email" id="owner-email" required placeholder="Owner's email" aria-label="Owner's email" style="flex:1; min-width:220px;">
+        <button class="btn btn-outline-dark btn-sm">Create owner login and email it</button>
+      </form>
+    </div>
+
     <div class="card user-card" id="brief-card" style="display:none;">
       <div style="display:flex; justify-content:flex-end;"><button type="button" id="brief-print" class="btn btn-outline-dark btn-sm">Print / Save as PDF</button></div>
       <div id="brief-body"></div>

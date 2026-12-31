@@ -18,16 +18,30 @@
     viewerId = auth.user.id;
 
     var isAdmin = auth.profile && auth.profile.role === "admin";
+    if (!isAdmin && !window.MeridianAccess.canAccessPortal(auth.profile)) { window.location.replace("/account.html?noaccess=1"); return; }
+    var hd = isAdmin ? null : ((await client.rpc("practice_header")).data || [])[0];
     var qUser = new URLSearchParams(window.location.search).get("user");
     if (qUser && isAdmin) {
       targetUserId = qUser; editable = false;
+    } else if (hd && hd.is_owner) {
+      targetUserId = hd.practice_id; editable = false;
     } else {
       targetUserId = viewerId; editable = true;
     }
 
-    hide("#loading"); show("#panel");
+    hide("#loading");
+    // The one lock Kevin kept: progress has nothing to measure against without baselines.
+    if (hd && !hd.baselines_in) {
+      show("#needs-baselines");
+      if (hd.is_owner) document.getElementById("nb-link").style.display = "none";
+      return;
+    }
+    show("#panel");
 
-    if (!editable) {
+    if (hd && hd.is_owner) {
+      document.getElementById("add-card").style.display = "none";
+      document.getElementById("subtitle").textContent = "Your team's goals and KPI progress. Your office manager keeps them up to date.";
+    } else if (!editable) {
       // Back link to this account's page (admin drill-down).
       var back = document.createElement("a");
       back.href = "/account.html?user=" + targetUserId;
@@ -67,6 +81,7 @@
 
   async function setupGate(ownProfile) {
     var p = ownProfile;
+    if (!editable && ownProfile.role !== "admin") return;  // the owner view has no gate to record
     if (!editable) {
       var r = await client.from("profiles").select("*").eq("id", targetUserId).maybeSingle();
       p = r.data;

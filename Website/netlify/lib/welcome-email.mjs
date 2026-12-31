@@ -46,7 +46,7 @@ export async function sendWelcomeEmail(email, tier, actionLink) {
       <p style="font-size:13px;line-height:1.6;color:#8A94A3;">If the button doesn't work, copy this link into your browser:<br>${actionLink}</p>
       <p style="font-size:13px;line-height:1.6;color:#8A94A3;">Right after you create your account, we'll ask a few quick questions about your practice so we can tailor everything to you.</p>`
     : tier === "bronze" ? `
-      <p style="font-size:15px;line-height:1.6;color:#4A5568;">Thank you for becoming a Plain Sight client. We'll be in touch shortly with your next steps.</p>`
+      <p style="font-size:15px;line-height:1.6;color:#4A5568;">Thank you for becoming a Plain Sight client. Your Playbook and Active Documents Supplement are on their way by mail.</p>`
     : `
       <p style="font-size:15px;line-height:1.6;color:#4A5568;">Thank you for becoming a Plain Sight client. To open your private portal, go to <a href="${site}/create-account.html" style="color:#8C6D42;">${site.replace(/^https?:\/\//, "")}/create-account.html</a> and enter this email address — we'll send you a link to create your account.</p>`;
   const html = `

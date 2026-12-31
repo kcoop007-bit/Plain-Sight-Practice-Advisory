@@ -13,6 +13,8 @@
       var res = await fetch("/.netlify/functions/verify-session?session_id=" + encodeURIComponent(sid));
       var data = await res.json();
       if (!res.ok || !data.paid || !data.tier) return fail(data && data.error ? data.error : "We couldn't confirm this checkout as paid.");
+      // Bronze is the printed books by mail: no account, no portal.
+      if (data.tier === "bronze") { hide("#loading"); show("#welcome-bronze"); return; }
       document.getElementById("wl-tier").textContent = TIER_LABEL[data.tier] || data.tier;
       if (data.email) document.getElementById("wl-email").textContent = data.email;
       hide("#loading"); show("#welcome");
