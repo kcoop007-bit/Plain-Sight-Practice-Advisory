@@ -2,8 +2,8 @@
 export const SESSIONS = ["The Biology, and How We Say It", "Purpose, Offer & Your Numbers", "Finding the Patients You Already Have", "The Consult: Knowing & Presenting", "Scheduling, Coding & the Money",
   "Case Selection & Treatment Planning", "Surgery Day: Kit, Guide & Protocol", "Restorations & Labs", "Keeping It: Peri-Implantitis & Full-Arch"];
 const site = () => process.env.SITE_URL || "https://plainsightpracticeadvisory.com";
-const esc = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-function wrap(paras, label, url) {
+export const esc = (v) => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export function wrap(paras, label, url) {
   return `<div style="font-family:Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;color:#151B23;">
   <div style="background:#0F1E2E;padding:28px 32px;text-align:center;font-family:Georgia,serif;color:#fff;font-size:22px;">Plain Sight <span style="color:#D9BD90;font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:3px;">PRACTICE ADVISORY</span></div>
   <div style="padding:32px;">${paras.map((p) => `<p style="font-size:16px;line-height:1.6;color:#4A5568;margin:0 0 16px;">${p}</p>`).join("")}

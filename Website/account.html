@@ -44,6 +44,8 @@
     #brief-print { display:none; }
     #brief-card .nb-focus li, #brief-card .nb-quote, #brief-card tr { break-inside:avoid; }
   }
+  .al { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .al:empty { display:none; } .al span { font-size:0.78rem; font-weight:700; border-radius:99px; padding:3px 11px; background:#F1ECE2; color:#7A5C33; } .al .red { background:#F9E9E7; color:#B4423C; }
+  .order label { display:flex; align-items:center; gap:10px; margin:10px 0 0; font-weight:600; color:var(--ink); } .order label input { width:22px; height:22px; margin:0; } .order address { font-style:normal; line-height:1.6; margin:12px 0 0; color:var(--ink); }
 </style>
 </head>
 <body>
@@ -101,6 +103,8 @@
 
     <div class="card user-card" id="profile-card"></div>
 
+    <div id="order-cards"></div>
+
     <div class="card user-card" id="access-card" style="display:none;">
       <h3 style="margin:0 0 4px;">Resource access</h3>
       <p class="muted" style="margin:0;">Turn access on or off. Changes take effect on their next request — no logout needed.</p>
@@ -137,6 +141,7 @@
 <script src="/js/supabase-config.js"></script>
 <script src="/js/auth.js"></script>
 <script src="/js/onboarding-brief.js"></script>
+<script src="/js/account-alerts.js"></script>
 <script src="/js/account.js"></script>
 </body>
 </html>

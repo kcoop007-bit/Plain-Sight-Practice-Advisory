@@ -19,6 +19,7 @@
 
 import crypto from "node:crypto";
 import { sendWelcomeEmail, createAccountLink } from "../lib/welcome-email.mjs";
+import { db, recordOrder } from "../lib/orders.mjs";
 
 const TIER_BY_ONBOARD_CENTS = { 49500: "bronze", 295000: "silver", 950000: "gold" };
 
@@ -66,6 +67,12 @@ export default async (req) => {
 
   let event;
   try { event = JSON.parse(payload); } catch { return bad(400, "bad json"); }
+  // A bank payment can clear days after checkout. The order already exists by then, so only the payment is marked.
+  if (event.type === "checkout.session.async_payment_succeeded") {
+    try { await db("memberships?paid_at=is.null&stripe_session_id=eq." + encodeURIComponent(event.data.object.id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ paid_at: new Date().toISOString() }) }); }
+    catch (e) { console.error("stripe-webhook late payment:", String((e && e.message) || e)); return bad(500, "retry"); }
+    return ok("payment marked");
+  }
   if (event.type !== "checkout.session.completed") return ok("ignored");
 
   try {
@@ -82,14 +89,9 @@ export default async (req) => {
     // profile row that every tier check downstream then has to special-case.
     // Recorded as a purchase, not provisioned as a client.
     if (tier === "bronze") {
-      try {
-        await sb("memberships?on_conflict=stripe_session_id", {
-          method: "POST",
-          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-          body: JSON.stringify([{ stripe_session_id: sessionId, email, tier }])
-        });
-      } catch (e) { /* best-effort: the sale is already recorded in Stripe */ }
-      await sendWelcomeEmail(email, tier, null);
+      try { await recordOrder(s, tier); }
+      catch (e) { console.error("stripe-webhook bronze order:", String((e && e.message) || e)); }
+      await sendWelcomeEmail(email, tier, null, s.id);
       return ok("bronze: book only, no account provisioned");
     }
 
@@ -108,15 +110,14 @@ export default async (req) => {
     try {
       await sb("profiles?id=eq." + userId, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ membership_tier: tier, is_active: true }) });
     } catch (e) { console.error("stripe-webhook profile patch:", String((e && e.message) || e)); }
-    try {
-      await sb("memberships?on_conflict=stripe_session_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ user_id: userId, tier, stripe_session_id: sessionId, stripe_customer: s.customer || null, amount_total: s.amount_total || null }]) });
-    } catch (e) { console.error("stripe-webhook membership insert:", String((e && e.message) || e)); }
+    try { await recordOrder(s, tier, userId); }
+    catch (e) { console.error("stripe-webhook order:", String((e && e.message) || e)); }
 
     // #3 — make the create-account link and send the branded welcome email.
     let actionLink = null;
     try { actionLink = await createAccountLink(email); }
     catch (e) { console.error("stripe-webhook createAccountLink:", String((e && e.message) || e)); }
-    await sendWelcomeEmail(email, tier, actionLink);
+    await sendWelcomeEmail(email, tier, actionLink, s.id);
 
     return ok("provisioned");
   } catch (e) {

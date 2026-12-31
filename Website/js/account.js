@@ -24,10 +24,19 @@
     if (!auth.profile || auth.profile.role !== "admin") { show("#denied"); return; }
 
     targetId = new URLSearchParams(window.location.search).get("user");
-    if (!targetId) { show("#denied"); return; }
+    var orderId = new URLSearchParams(window.location.search).get("order");
+    if (!targetId && !orderId) { show("#denied"); return; }
 
     show("#panel");
     statusEl = document.getElementById("status");
+    if (!targetId) {                       // a Bronze buyer: an order and no account
+      document.getElementById("profile-card").style.display = "none";
+      document.getElementById("goals-link").closest(".card").style.display = "none";
+      var o = await renderOrders("id", orderId);
+      document.getElementById("acct-title").textContent = o ? o.email || o.ship_name || "Order" : "Order not found";
+      document.getElementById("acct-sub").textContent = o ? (o.tier === "bronze" ? "Bronze order. No portal account." : "No account is linked to this order.") : "";
+      return;
+    }
     document.getElementById("goals-link").href = "/goals.html?user=" + targetId;
 
     await load();
@@ -51,6 +60,41 @@
     renderAccess();
     renderBrief();
     renderOwner();
+    renderOrders("user_id", targetId);
+  }
+
+  // One card per purchase: paid, shipped, and where it goes (schema v15).
+  async function renderOrders(col, id) {
+    var wrap = document.getElementById("order-cards"), r = await client.from("memberships").select("*").eq(col, id).order("created_at", { ascending: false });
+    wrap.innerHTML = "";
+    if (r.error) { setStatus("Could not load the order: " + r.error.message, "#B4423C"); return null; }
+    r.data.forEach(function (o) { wrap.appendChild(orderCard(o)); });
+    return r.data[0];
+  }
+  function orderCard(o) {
+    var c = document.createElement("div"); c.className = "card user-card order";
+    function draw() {
+      c.textContent = "";
+      var h = document.createElement("h3"); h.style.margin = "0"; h.textContent = (o.tier ? o.tier[0].toUpperCase() + o.tier.slice(1) : "") + " order"; c.appendChild(h);
+      c.appendChild(window.PlainSightAlerts.tags(window.PlainSightAlerts.forOrder(o)));
+      c.appendChild(box("Payment received", "paid_at")); c.appendChild(box("Playbook shipped", "shipped_at"));
+      var a = document.createElement("address");
+      if (o.address_at) [o.ship_name, o.ship_practice, o.ship_line1, o.ship_line2, o.ship_city + ", " + o.ship_state + " " + o.ship_zip].filter(Boolean).forEach(function (t) { var d = document.createElement("div"); d.textContent = t; a.appendChild(d); });
+      else { a.className = "muted"; a.textContent = "No mailing address yet."; }
+      c.appendChild(a);
+    }
+    function box(text, col) {
+      var l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span"); i.type = "checkbox"; i.checked = !!o[col];
+      s.textContent = text + (o[col] ? ", " + new Date(o[col]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
+      i.onchange = async function () {
+        i.disabled = true; setStatus("Saving…"); var v = {}; v[col] = i.checked ? new Date().toISOString() : null;
+        var r = await client.from("memberships").update(v).eq("id", o.id).select().maybeSingle();
+        if (r.error || !r.data) { setStatus("Not saved: " + (r.error ? r.error.message : "you may be signed out."), "#B4423C"); i.checked = !i.checked; i.disabled = false; return; }
+        o = r.data; setStatus("Saved.", "#2E7D4F"); draw();
+      };
+      l.appendChild(i); l.appendChild(s); return l;
+    }
+    draw(); return c;
   }
 
   // The owner gets their own login, linked to this practice (schema v14).

@@ -33,12 +33,40 @@
   </div>
 </section>
 
+<section id="address" style="display:none; padding:72px 0 40px;">
+  <div class="container narrow" style="max-width:620px;">
+    <span class="eyebrow">Payment received</span>
+    <h1 style="font-size:2.3rem; margin-bottom:8px;">Where should we mail your Playbook?</h1>
+    <p style="color:var(--text-soft); font-size:1.05rem;">Enter the practice address you would like your Playbook and Active Documents Supplement mailed to.</p>
+    <form id="address-form" novalidate style="margin-top:24px;">
+      <div class="field"><label for="a-name">Attention to</label><input id="a-name" name="name" autocomplete="name" maxlength="100"></div>
+      <div class="field"><label for="a-practice">Practice name</label><input id="a-practice" name="practice" autocomplete="organization" maxlength="120"></div>
+      <div class="field"><label for="a-line1">Street address</label><input id="a-line1" name="line1" autocomplete="address-line1" maxlength="120"></div>
+      <div class="field"><label for="a-line2">Suite or unit (optional)</label><input id="a-line2" name="line2" autocomplete="address-line2" maxlength="120"></div>
+      <div class="field"><label for="a-city">City</label><input id="a-city" name="city" autocomplete="address-level2" maxlength="80"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="field"><label for="a-state">State</label><select id="a-state" name="state" autocomplete="address-level1"><option value="">Choose</option><option>AL</option><option>AK</option><option>AZ</option><option>AR</option><option>CA</option><option>CO</option><option>CT</option><option>DE</option><option>DC</option><option>FL</option><option>GA</option><option>HI</option><option>ID</option><option>IL</option><option>IN</option><option>IA</option><option>KS</option><option>KY</option><option>LA</option><option>ME</option><option>MD</option><option>MA</option><option>MI</option><option>MN</option><option>MS</option><option>MO</option><option>MT</option><option>NE</option><option>NV</option><option>NH</option><option>NJ</option><option>NM</option><option>NY</option><option>NC</option><option>ND</option><option>OH</option><option>OK</option><option>OR</option><option>PA</option><option>PR</option><option>RI</option><option>SC</option><option>SD</option><option>TN</option><option>TX</option><option>UT</option><option>VT</option><option>VA</option><option>WA</option><option>WV</option><option>WI</option><option>WY</option></select></div>
+        <div class="field"><label for="a-zip">ZIP code</label><input id="a-zip" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10"></div>
+      </div>
+      <p id="address-error" role="alert" style="color:#B4423C; font-weight:600; font-size:0.92rem; min-height:1.2em; margin:4px 0 10px;"></p>
+      <button class="btn btn-primary" id="address-save">Save mailing address</button>
+    </form>
+  </div>
+</section>
+
+<section id="address-saved" style="display:none; padding:40px 0 0;">
+  <div class="container narrow"><div class="card" style="padding:18px 22px; border-left:3px solid var(--gold);">
+    <p style="margin:0; color:var(--ink); font-weight:600;" id="address-note"></p>
+    <button type="button" id="address-change" style="background:none; border:0; padding:10px 0 0; color:var(--gold-dim); font:inherit; font-weight:600; text-decoration:underline; cursor:pointer;">Use a different address</button>
+  </div></div>
+</section>
+
 <section id="welcome-bronze" style="display:none; padding:72px 0 100px;">
   <div class="container narrow">
     <span class="eyebrow">Payment received</span>
     <h1 style="font-size:2.3rem; margin-bottom:8px;">Thank you for your order</h1>
-    <p style="color:var(--text-soft); font-size:1.05rem;">We'll mail your Playbook and Active Documents Supplement to the address on your order.</p>
-    <p style="color:var(--text-faint); font-size:0.9rem; margin-top:28px;">Need to change the address? <a href="/index.html#contact" style="color:var(--gold-dim); font-weight:600;">Contact us</a>.</p>
+    <p style="color:var(--text-soft); font-size:1.05rem;">We'll mail your Playbook and Active Documents Supplement to the address you gave us.</p>
+    <p style="color:var(--text-faint); font-size:0.9rem; margin-top:28px;">Questions about your order? <a href="/index.html#contact" style="color:var(--gold-dim); font-weight:600;">Contact us</a>.</p>
   </div>
 </section>
 

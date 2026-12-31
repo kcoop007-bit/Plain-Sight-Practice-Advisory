@@ -18,6 +18,8 @@
   .access-row input { width:auto; }
   .muted { color:var(--text-faint); font-size:0.82rem; }
   .revoked-pill { color:#B4423C; font-weight:600; font-size:0.78rem; }
+  .acct { display:flex; justify-content:space-between; align-items:center; gap:16px; text-decoration:none; color:inherit; flex-wrap:wrap; } .acct > div:first-child { flex:1 1 230px; min-width:0; overflow-wrap:anywhere; }
+  .al { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .al:empty { display:none; } .al span { font-size:0.78rem; font-weight:700; border-radius:99px; padding:3px 11px; background:#F1ECE2; color:#7A5C33; } .al .red { background:#F9E9E7; color:#B4423C; }
 </style>
 </head>
 <body>
@@ -53,6 +55,7 @@
       </div>
       <span style="display:flex; gap:8px;"><a href="/homework.html" class="btn btn-outline-dark btn-sm">Homework</a><a href="/resources.html" class="btn btn-outline-dark btn-sm">← Resources</a></span>
     </div>
+    <p id="alert-count" style="font-weight:600; color:var(--ink); margin:0 0 4px;"></p>
     <p id="status" style="font-size:0.85rem; min-height:1.1em; margin:0 0 20px;"></p>
     <div id="user-list"></div>
   </div>
@@ -66,6 +69,7 @@
 <script src="/js/auth.js"></script>
 <script src="/js/access-logic.js"></script>
 <script src="/js/portal-mode.js"></script>
+<script src="/js/account-alerts.js"></script>
 <script src="/js/admin.js"></script>
 </body>
 </html>

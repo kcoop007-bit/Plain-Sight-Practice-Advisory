@@ -30,21 +30,46 @@
     var listEl = document.getElementById("user-list");
     listEl.innerHTML = "";
 
-    if (!profilesRes.data || profilesRes.data.length === 0) {
-      listEl.innerHTML = '<p class="muted">No accounts have registered yet.</p>';
-      return;
-    }
+    // What needs Kevin, beside each name. A lookup that fails is said out loud, so a quiet list is never a false all-clear.
+    var got = await Promise.all([client.rpc("homework_overview"), client.from("memberships").select("*").order("created_at", { ascending: false }), client.from("practice_owners").select("*")]);
+    if (got.some(function (r) { return r.error; })) setStatus("Some alerts could not be loaded, so this list may be missing some.", "#B4423C");
+    var hw = {}, orders = {}, owners = {}, bronze = [], emails = {};
+    (got[0].data || []).forEach(function (h) { hw[h.practice_id] = h; });
+    (got[1].data || []).forEach(function (o) { if (o.user_id) (orders[o.user_id] = orders[o.user_id] || []).push(o); else bronze.push(o); });
+    (got[2].data || []).forEach(function (o) { owners[o.owner_id] = o.practice_id; });
+    profilesRes.data.forEach(function (p) { emails[p.id] = p.practice_name || p.email; });
 
-    profilesRes.data.forEach(function (p) { listEl.appendChild(renderAccount(p)); });
+    var rows = profilesRes.data.map(function (p) {
+      var a = p.role === "admin" || p.is_active === false ? [] : owners[p.id] ? [] : window.PlainSightAlerts.forAccount(p, hw[p.id], orders[p.id]);
+      return { name: p.email || "", alerts: a, el: renderAccount(p, a, owners[p.id] && emails[owners[p.id]]) };
+    }).concat(bronze.map(function (o) {
+      var a = window.PlainSightAlerts.forOrder(o);
+      return { name: o.email || "", alerts: a, el: renderOrder(o, a) };
+    }));
+    function red(r) { return r.alerts.filter(function (x) { return x.level === "red"; }).length; }
+    rows.sort(function (a, b) { return red(b) - red(a) || a.name.localeCompare(b.name); });
+    var n = rows.filter(red).length;
+    document.getElementById("alert-count").textContent = n ? n + (n === 1 ? " account needs" : " accounts need") + " you. They are listed first." : "Nothing needs you right now.";
+    rows.forEach(function (r) { listEl.appendChild(r.el); });
   }
 
-  function renderAccount(p) {
+  // A Bronze buyer has an order and no account.
+  function renderOrder(o, alerts) {
+    var card = document.createElement("a"); card.className = "card user-card acct"; card.href = "/account.html?order=" + o.id;
+    var left = document.createElement("div"), name = document.createElement("div"), meta = document.createElement("div");
+    name.style.fontWeight = "600"; name.textContent = o.email || o.ship_name || "(no email)"; left.appendChild(name);
+    meta.className = "muted"; meta.textContent = [o.ship_practice || o.ship_name, (o.tier === "bronze" ? "Bronze order" : o.tier + " order, no account linked")].filter(Boolean).join(" · "); left.appendChild(meta);
+    left.appendChild(window.PlainSightAlerts.tags(alerts)); card.appendChild(left);
+    var open = document.createElement("span"); open.className = "btn btn-outline-dark btn-sm"; open.textContent = "Open order →"; card.appendChild(open);
+    return card;
+  }
+
+  function renderAccount(p, alerts, ownerOf) {
     var isAdmin = p.role === "admin";
 
     var card = document.createElement("a");
-    card.className = "card user-card";
+    card.className = "card user-card acct";
     card.href = "/account.html?user=" + p.id;
-    card.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:16px; text-decoration:none; color:inherit;";
 
     var left = document.createElement("div");
     var name = document.createElement("div");
@@ -53,25 +78,11 @@
     left.appendChild(name);
     var meta = document.createElement("div");
     meta.className = "muted";
-    meta.textContent = [p.full_name, p.practice_name, p.client_type ? p.client_type.toUpperCase() : null]
+    meta.textContent = [p.full_name, p.practice_name, p.client_type ? p.client_type.toUpperCase() : null, ownerOf ? "Owner login for " + ownerOf : null]
       .filter(Boolean).join(" · ") || "—";
     left.appendChild(meta);
 
-    // Account created (profiles.account_created_at, schema v10) — flags paid
-    // portal clients who have not yet created their account from the welcome email.
-    if (!isAdmin && (p.membership_tier === "silver" || p.membership_tier === "gold")) {
-      var acct = document.createElement("div");
-      acct.style.cssText = "font-size:0.82rem; margin-top:4px;";
-      if (p.account_created_at) {
-        acct.className = "muted";
-        acct.textContent = "Account created " + new Date(p.account_created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-      } else {
-        acct.style.color = "#B4423C";
-        acct.style.fontWeight = "600";
-        acct.textContent = "Account not created yet — welcome email not acted on";
-      }
-      left.appendChild(acct);
-    }
+    left.appendChild(window.PlainSightAlerts.tags(alerts));
     card.appendChild(left);
 
     var right = document.createElement("div");
