@@ -1,170 +1,63 @@
-// Netlify Scheduled Function — runs hourly, sends any reminders that are due
-// this hour (Eastern) via Brevo, optionally with a calendar (.ics) invite.
+// reminder-dispatch.mjs: sends the reminders that are due. When, and what each says, comes from js/reminder-schedule.js
+// and js/reminder-templates.js, the same files the Reminders page reads.
 //
-// Required Netlify environment variables:
-//   SUPABASE_URL                 e.g. https://zesnsbxkiteqzggkckyz.supabase.co
-//   SUPABASE_SERVICE_ROLE_KEY    (secret — server-only; bypasses RLS)
-//   BREVO_API_KEY                (secret — xkeysib-…)
-// Optional:
-//   REMINDER_FROM_EMAIL          default clientdevelopment@plainsightpracticeadvisory.com
-//   REMINDER_FROM_NAME           default "Plain Sight Practice Advisory"
+// A reminder goes out only if the practice still has the portal, the reminder isn't paused, and the session that teaches
+// it has been held. The log row is written first and is unique for each reminder and day, so nobody gets a second copy.
 //
-// The isDue logic below mirrors js/reminder-schedule.js (which is unit-tested).
-
-// DISABLED (off until further notice) to save Netlify credits.
-// To re-enable the hourly run, restore: export const config = { schedule: "@hourly" };
+// TEST MODE IS THE DEFAULT. Unless REMINDERS_MODE is exactly "live", every email goes to REMINDERS_TEST_TO and nothing is
+// recorded. With no test address, nothing is sent.
+//
+// Environment: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BREVO_API_KEY, REMINDERS_MODE, REMINDERS_TEST_TO.
+import S from "../../js/reminder-schedule.js";
+import A from "../../js/access-logic.js";
+import { build, ics } from "../lib/reminder-email.mjs";
+import { applyDue } from "../lib/billing.mjs";
+import { send } from "../lib/homework-email.mjs";
+// The schedule is OFF until Kevin approves it. Reminders can be set to any quarter hour, so it runs every 15 minutes:
+// export const config = { schedule: "*/15 * * * *" };
 export const config = {};
 
-function partsInTZ(date, tz) {
-  const f = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz, weekday: "short", year: "numeric",
-    month: "numeric", day: "numeric", hour: "numeric", hour12: false
-  });
-  const o = {};
-  f.formatToParts(date).forEach((p) => { o[p.type] = p.value; });
-  const w = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  return { year: +o.year, month: +o.month, day: +o.day, weekday: w[o.weekday], hour: (+o.hour) % 24 };
-}
-
-function isDue(r, date) {
-  if (!r || r.active === false) return false;
-  const p = partsInTZ(date, r.timezone || "America/New_York");
-  const hour = parseInt((r.time_local || "07:00").split(":")[0], 10);
-  if (p.hour !== hour) return false;
-  const dom = r.day_of_month || 1;
-  const wds = r.byweekday && r.byweekday.length ? r.byweekday : null;
-  switch (r.frequency) {
-    case "daily":     return wds ? wds.includes(p.weekday) : true;
-    case "weekly":    return (wds ? wds[0] : 1) === p.weekday;
-    case "monthly":   return p.day === dom;
-    case "quarterly": return [1, 4, 7, 10].includes(p.month) && p.day === dom;
-    case "biannual":  return (p.month === 1 || p.month === 7) && p.day === dom;
-    case "custom":    return wds ? wds.includes(p.weekday) : true;
-    default:          return false;
-  }
-}
-
-async function sb(path, opts = {}) {
-  const url = process.env.SUPABASE_URL + "/rest/v1/" + path;
+async function sb(path, method = "GET", body, prefer) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const res = await fetch(url, {
-    ...opts,
-    headers: {
-      apikey: key,
-      Authorization: "Bearer " + key,
-      "Content-Type": "application/json",
-      ...(opts.headers || {})
+  const r = await fetch(process.env.SUPABASE_URL + "/rest/v1/" + path, { method, body: body && JSON.stringify(body),
+    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) } });
+  if (!r.ok) throw new Error("Supabase " + path.split("?")[0] + ": " + r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+async function all(path) {   // the database returns at most 1,000 rows at a time
+  const out = []; for (let n = 0; ; n += 1000) { const rows = await sb(`${path}&limit=1000&offset=${n}`); out.push(...rows); if (rows.length < 1000) return out; }
+}
+
+export async function run(now) {
+  const env = process.env, live = env.REMINDERS_MODE === "live", out = { sent: 0, waiting: 0, failed: 0, mode: live ? "live" : "test" };
+  if (!live && !env.REMINDERS_TEST_TO) return out;
+  const due = (await all("reminders?active=eq.true&select=*&order=id")).filter((r) => S.isDue(r, now, live ? 60 : 15));
+  if (!due.length) return out;
+  const who = {}, held = {}, today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  (await all("profiles?select=id,email,role,membership_tier,is_active&order=id")).forEach((p) => { who[p.id] = p; });
+  const library = (await sb("resources?select=title")).map((x) => x.title);
+  const taught = async (id, n) => { held[id] = held[id] || sb("rpc/homework_rows", "POST", { p: id, p_today: today }); return (await held[id]).some((h) => h.session === n && h.held_on && h.held_on < today); };
+  const one = async (r) => {
+    let row = null;
+    try {
+      const p = who[r.user_id]; if (!p || !A.canAccessPortal(p)) return;
+      if (r.starts_after && !(await taught(r.user_id, r.starts_after))) { out.waiting++; return; }
+      if (live) { row = (await sb("reminder_log?on_conflict=reminder_id,sent_for", "POST", [{ reminder_id: r.id, sent_for: today, status: "sent" }], "resolution=ignore-duplicates,return=representation"))[0]; if (!row) return; }
+      const m = build(r, library); if (!live) m.subject = "[TEST] " + m.subject;
+      if (r.channel === "calendar" || r.channel === "both") m.attachment = [{ name: "reminder.ics", content: Buffer.from(ics(r, S.partsInTZ(now, "America/New_York"))).toString("base64") }];
+      await send(live ? r.target_email || p.email : env.REMINDERS_TEST_TO, m); out.sent++;
+    } catch (e) {
+      out.failed++; const detail = String((e && e.message) || e); console.error("reminder-dispatch:", r.id, detail);
+      // Free the day again, so the next run tries once more.
+      if (row) await sb("reminder_log?id=eq." + row.id, "PATCH", { status: "error", detail, sent_for: null }, "return=minimal").catch(() => {});
     }
-  });
-  if (!res.ok) throw new Error("Supabase " + path + ": " + res.status + " " + (await res.text()));
-  return res.status === 204 ? null : res.json();
-}
-
-function icsFor(reminder, whenET) {
-  // A single-occurrence event for today at the reminder time (floating ET time).
-  const y = whenET.year, m = String(whenET.month).padStart(2, "0"), d = String(whenET.day).padStart(2, "0");
-  const hh = String(whenET.hour).padStart(2, "0");
-  const dt = `${y}${m}${d}T${hh}0000`;
-  const uid = "meridian-" + reminder.id + "-" + dt + "@plainsightpracticeadvisory.com";
-  return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Plain Sight Practice Advisory//Reminders//EN",
-    "BEGIN:VEVENT", "UID:" + uid, "DTSTART;TZID=America/New_York:" + dt,
-    "DURATION:PT30M", "SUMMARY:" + reminder.title,
-    "DESCRIPTION:" + (reminder.notes || "Plain Sight Practice Advisory reminder"),
-    "END:VEVENT", "END:VCALENDAR"
-  ].join("\r\n");
-}
-
-function safeJson(v) { try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch { return []; } }
-
-async function sendEmail(to, reminder, whenET) {
-  const from = process.env.REMINDER_FROM_EMAIL || "clientdevelopment@plainsightpracticeadvisory.com";
-  const name = process.env.REMINDER_FROM_NAME || "Plain Sight Practice Advisory";
-  const wantsCal = reminder.channel === "calendar" || reminder.channel === "both";
-  // A reminder that only says "Daily huddle" makes the reader go and find out
-  // what a daily huddle is for. These carry the goal, the agenda and links to the
-  // exact documents needed, so the email IS the meeting prep.
-  const SITE = process.env.SITE_URL || "https://plainsightpracticeadvisory.com";
-  const esc = (v) => String(v == null ? "" : v)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  const asArray = (v) => Array.isArray(v) ? v : (typeof v === "string" ? safeJson(v) : []);
-
-  const agenda = asArray(reminder.agenda);
-  const docs = asArray(reminder.docs);
-
-  const goalHtml = reminder.goal
-    ? `<p style="margin:0 0 6px;color:#5A6472;font-size:13px;text-transform:uppercase;letter-spacing:.06em;">The goal</p>
-       <p style="margin:0 0 20px;font-size:15px;">${esc(reminder.goal)}</p>` : "";
-
-  const agendaHtml = agenda.length
-    ? `<p style="margin:0 0 6px;color:#5A6472;font-size:13px;text-transform:uppercase;letter-spacing:.06em;">What to cover</p>
-       <ul style="margin:0 0 20px;padding-left:20px;font-size:15px;line-height:1.6;">
-         ${agenda.map((a) => `<li style="margin-bottom:6px;">${esc(a)}</li>`).join("")}
-       </ul>` : "";
-
-  const docsHtml = docs.length
-    ? `<p style="margin:0 0 6px;color:#5A6472;font-size:13px;text-transform:uppercase;letter-spacing:.06em;">Documents you'll need</p>
-       <p style="margin:0 0 20px;font-size:15px;line-height:1.9;">
-         ${docs.map((d) => `<a href="${SITE}${esc(d.href)}" style="color:#B8863B;font-weight:600;">${esc(d.label)}</a>`).join("<br>")}
-       </p>` : "";
-
-  const body = {
-    sender: { email: from, name },
-    to: [{ email: to }],
-    subject: reminder.title,
-    htmlContent:
-      `<div style="font-family:Arial,Helvetica,sans-serif;color:#151B23;max-width:560px;">
-        <p style="font-size:18px;font-weight:600;margin:0 0 18px;">${esc(reminder.title)}</p>
-        ${goalHtml}${agendaHtml}${docsHtml}
-        ${reminder.notes ? `<p style="font-size:15px;">${esc(reminder.notes)}</p>` : ""}
-        <p style="border-top:1px solid #E3DED5;padding-top:14px;color:#8A94A3;font-size:12px;line-height:1.6;">
-          Sent by Plain Sight Practice Advisory.
-          <a href="${SITE}/reminders.html" style="color:#8A94A3;">Change the day, time or recipient</a>.
-        </p>
-      </div>`
   };
-  if (wantsCal) {
-    const ics = icsFor(reminder, whenET);
-    body.attachment = [{ content: Buffer.from(ics).toString("base64"), name: "reminder.ics" }];
-  }
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": process.env.BREVO_API_KEY, "Content-Type": "application/json", accept: "application/json" },
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) throw new Error("Brevo: " + res.status + " " + (await res.text()));
+  for (let i = 0; i < due.length; i += 10) await Promise.all(due.slice(i, i + 10).map(one));
+  return out;
 }
 
 export default async () => {
-  const now = new Date();
-  try {
-    const reminders = await sb("reminders?active=eq.true&select=*");
-    if (!reminders.length) return new Response("no active reminders");
-
-    const profiles = await sb("profiles?select=id,email");
-    const emailById = {};
-    profiles.forEach((p) => { emailById[p.id] = p.email; });
-
-    let sent = 0;
-    for (const r of reminders) {
-      if (!isDue(r, now)) continue;
-      const to = r.target_email || emailById[r.user_id];
-      const whenET = partsInTZ(now, r.timezone || "America/New_York");
-      let status = "sent", detail = null;
-      try {
-        if (!to) throw new Error("no recipient email");
-        await sendEmail(to, r, whenET);
-        sent++;
-      } catch (e) {
-        status = "error"; detail = String(e.message || e);
-      }
-      await sb("reminder_log", {
-        method: "POST",
-        body: JSON.stringify({ reminder_id: r.id, status, detail })
-      });
-    }
-    return new Response("dispatched " + sent + " reminder(s)");
-  } catch (e) {
-    return new Response("error: " + (e.message || e), { status: 500 });
-  }
+  await applyDue().catch((e) => console.error("reminder-dispatch:", String((e && e.message) || e)));   // package changes whose day has come
+  try { const o = await run(new Date()); return new Response(`reminders (${o.mode}): ${o.sent} sent, ${o.waiting} waiting for a session, ${o.failed} failed`); }
+  catch (e) { console.error("reminder-dispatch:", String((e && e.message) || e)); return new Response("error", { status: 500 }); }
 };

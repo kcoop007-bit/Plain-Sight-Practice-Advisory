@@ -58,6 +58,10 @@
       if (h.error || !head) return fail(h.error ? h.error.message : "This account isn't linked to a practice.");
       if (!head.is_owner) { var ob = await client.from("onboarding_responses").select("user_id").eq("user_id", auth.user.id).maybeSingle(); if (!ob.error && !ob.data) return location.replace("/onboarding.html"); }
     }
+    if (!admin && !head.is_owner) {   // the onboarding call, until it is booked
+      var call = await client.from("client_sessions").select("id").eq("user_id", auth.user.id).limit(1);
+      if (!call.error && !(call.data || []).length && $("hw-call")) show("hw-call");
+    }
     readOnly = head.is_owner; show("loading", false); show("panel"); await load();
   }
   function fail(m) { show("loading", false); show("panel"); $("hw-status").textContent = "Something went wrong: " + m; }

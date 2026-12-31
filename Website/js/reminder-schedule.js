@@ -1,85 +1,56 @@
-// Shared reminder-scheduling logic: when is a reminder due, and a human
-// description of its cadence. Pure + timezone-aware (defaults to America/
-// New_York so 7:00 fires at 7 AM ET year-round, DST handled by Intl).
-// Used by the account UI (browser) and mirrored by the Netlify dispatcher.
+// When a reminder is due, and how to say its schedule in words. The ONLY copy: the Reminders page and
+// reminder-dispatch.mjs both use it. Times are Eastern all year (Intl handles daylight saving).
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   root.MeridianReminders = api;
 })(typeof self !== "undefined" ? self : this, function () {
-  var WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  var WD_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var MONTHS = ["January","February","March","April","May","June","July",
-                "August","September","October","November","December"];
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
   function partsInTZ(date, tz) {
-    var f = new Intl.DateTimeFormat("en-US", {
-      timeZone: tz, weekday: "short", year: "numeric",
-      month: "numeric", day: "numeric", hour: "numeric", hour12: false
-    });
-    var o = {};
+    var o = {}, f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" });
     f.formatToParts(date).forEach(function (p) { o[p.type] = p.value; });
-    var wmap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-    return { year: +o.year, month: +o.month, day: +o.day, weekday: wmap[o.weekday], hour: (+o.hour) % 24 };
+    return { year: +o.year, month: +o.month, day: +o.day, weekday: DAYS.indexOf(o.weekday), hour: +o.hour % 24, minute: +o.minute };
   }
-
-  // Is this reminder due at `date` (the dispatcher runs hourly on the hour)?
-  function isDue(r, date) {
+  function minutes(t) { var x = String(t || "07:00").split(":"); return +x[0] * 60 + (+x[1] || 0); }
+  function list(r) { return r.byweekday && r.byweekday.length ? r.byweekday : null; }
+  // The months a date-based reminder runs in, worked out from its first month.
+  function months(r) {
+    var every = { monthly: 1, quarterly: 3, biannual: 6, yearly: 12 }[r.frequency], out = [];
+    for (var m = ((r.month_of_year || 1) - 1) % every + 1; m <= 12; m += every) out.push(m);
+    return out;
+  }
+  function onDay(r, p) {
+    var w = list(r);
+    if (r.frequency === "daily" || r.frequency === "custom") return !w || w.indexOf(p.weekday) !== -1;
+    if (r.frequency === "weekly") return (w ? w[0] : 1) === p.weekday;
+    if (["monthly", "quarterly", "biannual", "yearly"].indexOf(r.frequency) === -1) return false;
+    var last = new Date(Date.UTC(p.year, p.month, 0)).getUTCDate();   // the 31st means the last day of a short month
+    return (r.frequency === "monthly" || months(r).indexOf(p.month) !== -1) && p.day === Math.min(r.day_of_month || 1, last);
+  }
+  // Due from its set time and for `within` minutes after, so one missed run doesn't lose a reminder. The sender's
+  // record of what went out stops a second copy.
+  function isDue(r, date, within) {
     if (!r || r.active === false) return false;
-    var tz = r.timezone || "America/New_York";
-    var p = partsInTZ(date, tz);
-    var hour = parseInt((r.time_local || "07:00").split(":")[0], 10);
-    if (p.hour !== hour) return false;
-    var dom = r.day_of_month || 1;
-    var wds = r.byweekday && r.byweekday.length ? r.byweekday : null;
-    switch (r.frequency) {
-      case "daily":     return wds ? wds.indexOf(p.weekday) !== -1 : true;
-      case "weekly":    return (wds ? wds[0] : 1) === p.weekday;
-      case "monthly":   return p.day === dom;
-      case "quarterly": return [1, 4, 7, 10].indexOf(p.month) !== -1 && p.day === dom;
-      case "biannual":  return (p.month === 1 || p.month === 7) && p.day === dom;
-      case "yearly":    return p.month === (r.month_of_year || 1) && p.day === dom;
-      case "custom":    return wds ? wds.indexOf(p.weekday) !== -1 : true;
-      default:          return false;
-    }
+    var p = partsInTZ(date, r.timezone || "America/New_York"), late = p.hour * 60 + p.minute - minutes(r.time_local);
+    if (late < 0 || late >= (within || 60) || !onDay(r, p)) return false;
+    var changed = Date.parse(r.updated_at || r.created_at || 0) || 0;  // set up after today's time: wait for the next one
+    return changed <= date.getTime() - late * 60000;
   }
-
-  function fmtTime(t) {
-    var hh = parseInt((t || "07:00").split(":")[0], 10);
-    var mm = (t || "07:00").split(":")[1] || "00";
-    var ap = hh >= 12 ? "PM" : "AM";
-    var h12 = hh % 12 || 12;
-    return h12 + ":" + mm + " " + ap + " ET";
-  }
-
+  function ord(n) { return n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"); }
+  function and(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
   function describe(r) {
-    var t = fmtTime(r.time_local);
-    var wds = r.byweekday && r.byweekday.length ? r.byweekday : null;
-    var dom = r.day_of_month || 1;
-    var ord = dom + (dom === 1 ? "st" : dom === 2 ? "nd" : dom === 3 ? "rd" : "th");
+    var m = minutes(r.time_local), h = Math.floor(m / 60), at = " at " + (h % 12 || 12) + ":" + ("0" + m % 60).slice(-2) + (h < 12 ? " AM" : " PM") + " Eastern", w = list(r), d = r.day_of_month || 1;
     switch (r.frequency) {
-      case "daily":
-        return wds
-          ? "Weekly on " + wds.map(function (d) { return WD[d]; }).join(", ") + " at " + t
-          : "Every day at " + t;
-      case "weekly":
-        return "Weekly on " + WD_LONG[wds ? wds[0] : 1] + " at " + t;
-      case "monthly":
-        return "Monthly on the " + ord + " at " + t;
-      case "quarterly":
-        return "Quarterly (Jan/Apr/Jul/Oct) on the " + ord + " at " + t;
-      case "biannual":
-        return "Twice a year (Jan 1 & Jul 1) at " + t;
-      case "yearly":
-        return "Yearly on " + MONTHS[(r.month_of_year || 1) - 1] + " " + ord + " at " + t;
-      case "custom":
-        return wds
-          ? "On " + wds.map(function (d) { return WD[d]; }).join(", ") + " at " + t
-          : "Every day at " + t;
-      default:
-        return "";
+      case "daily": case "custom":
+        w = w && w.slice().sort();
+        return (!w || w.length === 7 ? "Every day" : w.join() === "1,2,3,4,5" ? "Monday to Friday" : "Every " + and(w.map(function (x) { return DAYS[x]; }))) + at;
+      case "weekly": return "Every " + DAYS[w ? w[0] : 1] + at;
+      case "monthly": return "The " + ord(d) + " of every month" + at;
+      case "quarterly": case "biannual": case "yearly": return and(months(r).map(function (x) { return MONTHS[x - 1] + " " + d; })) + at;
+      default: return "";
     }
   }
-
-  return { isDue: isDue, describe: describe, partsInTZ: partsInTZ };
+  return { TZ: "America/New_York", isDue: isDue, describe: describe, partsInTZ: partsInTZ, MONTHS: MONTHS, DAYS: DAYS };
 });

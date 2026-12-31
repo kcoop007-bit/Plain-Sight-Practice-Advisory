@@ -178,9 +178,9 @@
     }]);
     if (wa.error) { status.textContent = "Saved answers, but couldn't record acceptance: " + wa.error.message; status.style.color = "#B4423C"; return; }
 
-    status.textContent = "All set — thank you! Redirecting to your resources…";
+    status.textContent = "All set, thank you. Next, book your onboarding call.";
     status.style.color = "#2E7D4F";
-    setTimeout(function () { window.location.href = "/resources.html"; }, 1200);
+    setTimeout(function () { window.location.href = "/scheduling.html"; }, 1200);
   }
 
   document.addEventListener("DOMContentLoaded", main);

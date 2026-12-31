@@ -60,6 +60,15 @@ def main():
     print(f"session list — {len(a)} session(s), {total // 60}h {total % 60:02d}m "
           f"of delivery, two copies compared")
 
+    # The onboarding call and the quarterly reviews are also kept twice.
+    bt, st = open(BROWSER, encoding="utf-8").read(), open(SERVER, encoding="utf-8").read()
+    num = lambda pat, t: [int(x) for x in re.search(pat, t, re.S).groups()]
+    extra_a = num(r"onboardingCall: \{.*?dur: (\d+)", bt) + num(r"reviews: \{.*?dur: (\d+), count: (\d+), gapMinDays: (\d+), gapMaxDays: (\d+)", bt)
+    extra_b = num(r"const ONBOARD = \{.*?dur: (\d+)", st) + num(r"const REVIEW = \{.*?dur: (\d+), count: (\d+), gapMin: (\d+), gapMax: (\d+)", st)
+    if extra_a != extra_b:
+        print(f"\n  FAIL — call or review settings differ: browser {extra_a}  server {extra_b}")
+        return 1
+
     if a == b:
         print("  PASS — the browser and the booking function agree.")
         return 0

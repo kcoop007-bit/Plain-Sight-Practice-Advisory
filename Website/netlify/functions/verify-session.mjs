@@ -7,9 +7,10 @@
 //   STRIPE_SECRET_KEY   (sk_live_… or sk_test_…)
 //
 // Tier is matched off the one-time onboarding amount. If you change prices,
-// update TIER_BY_ONBOARD_CENTS here to match.
+// update js/packages.js to match.
 
-const TIER_BY_ONBOARD_CENTS = { 49500: "bronze", 295000: "silver", 950000: "gold" };
+
+import packages from "../../js/packages.js";
 
 async function stripeGet(path) {
   const r = await fetch("https://api.stripe.com/v1/" + path, {
@@ -24,12 +25,12 @@ export function tierFromSession(session) {
   // Prefer the one-time onboarding line item.
   for (const it of items) {
     const p = it.price || {};
-    if (p.type === "one_time" && TIER_BY_ONBOARD_CENTS[p.unit_amount]) return TIER_BY_ONBOARD_CENTS[p.unit_amount];
+    if (p.type === "one_time" && packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount);
   }
   // Fallback: any line item whose amount matches a known onboarding price (Bronze).
   for (const it of items) {
     const p = it.price || {};
-    if (TIER_BY_ONBOARD_CENTS[p.unit_amount]) return TIER_BY_ONBOARD_CENTS[p.unit_amount];
+    if (packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount);
   }
   return null;
 }

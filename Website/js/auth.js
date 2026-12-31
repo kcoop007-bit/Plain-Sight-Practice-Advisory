@@ -29,7 +29,29 @@ window.MeridianAuth = (function () {
       return { configured: true, user: null, profile: null };
     }
     var profile = await getProfile(user.id);
+    // Not waited for: a page never holds up for it, and the next page tries again if it didn't finish.
+    if (profile) loadReminders(profile).catch(function () {});
     return { configured: true, user: user, profile: profile };
+  }
+
+  // The automatic reminders, loaded once, at a Silver or Gold practice's first login. The database decides who gets
+  // them (an owner's login doesn't) and remembers that it was done. `again` brings back any that were deleted.
+  var loading = null;
+  function loadReminders(profile, again) {
+    if (!again && (profile.role === "admin" || profile.is_active === false || profile.reminders_loaded_at || ["silver", "gold"].indexOf(profile.membership_tier) === -1)) return Promise.resolve(0);
+    if (loading && !again) return loading;
+    var go = getTemplates().then(function (T) { return window.getSupabaseClient().rpc("load_starter_reminders", { p_rows: T.rows(), p_again: !!again }); })
+      .then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+    if (!again) loading = go;
+    return go;
+  }
+  function getTemplates() {
+    return new Promise(function (ok, no) {
+      if (window.MeridianReminderTemplates) return ok(window.MeridianReminderTemplates);
+      var s = document.createElement("script"); s.src = "/js/reminder-templates.js";
+      s.onload = function () { ok(window.MeridianReminderTemplates); }; s.onerror = function () { no(new Error("The reminder list didn't load.")); };
+      document.head.appendChild(s);
+    });
   }
 
   async function login(email, password) {
@@ -70,6 +92,6 @@ window.MeridianAuth = (function () {
     return !!(p && p.role === "admin");
   }
 
-  return { getSessionUser: getSessionUser, getProfile: getProfile, requireLogin: requireLogin,
+  return { getSessionUser: getSessionUser, getProfile: getProfile, requireLogin: requireLogin, loadReminders: loadReminders,
            login: login, logout: logout, hardLogout: hardLogout, isAdmin: isAdmin };
 })();

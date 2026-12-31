@@ -62,6 +62,7 @@
     renderAccess();
     renderBrief();
     renderOwner();
+    renderPackage();
     renderOrders("user_id", targetId);
   }
 
@@ -84,7 +85,13 @@
       if (o.address_at) [o.ship_name, o.ship_practice, o.ship_line1, o.ship_line2, o.ship_city + ", " + o.ship_state + " " + o.ship_zip].filter(Boolean).forEach(function (t) { var d = document.createElement("div"); d.textContent = t; a.appendChild(d); });
       else { a.className = "muted"; a.textContent = "No mailing address yet."; }
       c.appendChild(a);
-      if (!o.user_id && o.paid_at && o.email) c.appendChild(loginForm(o));
+      if (!o.user_id && o.paid_at && o.email) {
+        c.appendChild(loginForm(o));
+        client.from("account_reminders").select("*").eq("subject_id", o.id).then(function (g) {
+          if (g.error || !window.PlainSightAlerts.callBuyer(o, window.PlainSightAlerts.doneMap(g.data))) return;
+          var k = document.createElement("div"); k.className = "pk"; c.appendChild(k);
+          window.PlainSightPackageBox.mount(k, { reminder: { kind: "call_buyer", id: o.id, text: "Their Playbook should have arrived about three weeks ago. Call to ask how it's going, and tell them what Silver adds." }, client: client, order: o, email: o.email, status: setStatus, done: function (d) { if (d.user_id) window.location.replace("/account.html?user=" + d.user_id + "&made=" + (d.emailed ? "emailed" : "linked")); } }); });
+      }
     }
     function box(text, col) {
       var l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span"); i.type = "checkbox"; i.checked = !!o[col];
@@ -128,6 +135,21 @@
       setStatus(d.error || "Something went wrong. Press the button again.", "#B4423C"); go.disabled = no.disabled = false; sure = false; draw();
     };
     draw(); return f;
+  }
+
+  // What the practice has, what it pays each month, and the buttons to change it (schema v16).
+  async function renderPackage() {
+    var card = document.getElementById("package-card");
+    if (profile.role === "admin" || !window.PlainSightPackages.PACKAGES[profile.membership_tier]) return;
+    var own = await client.from("practice_owners").select("owner_id,practice_id").or("owner_id.eq." + targetId + ",practice_id.eq." + targetId);
+    var mine = (own.data || []).filter(function (x) { return x.owner_id === targetId; })[0], boss = (own.data || []).filter(function (x) { return x.practice_id === targetId; })[0];
+    card.style.display = "";
+    if (mine) { card.innerHTML = '<h3>Package</h3><p class="muted">This is an owner login. <a href="/account.html?user=' + mine.practice_id + '">Change the package on the practice\'s account</a>.</p>'; return; }
+    var mail = boss ? ((await client.from("profiles").select("email").eq("id", boss.owner_id).maybeSingle()).data || {}).email : null;
+    var got = await Promise.all([client.from("account_reminders").select("*").eq("subject_id", targetId), client.from("client_sessions").select("session_number,starts_at,ends_at").eq("user_id", targetId), client.from("practice_billing").select("*").eq("practice_id", targetId).maybeSingle()]), A = window.PlainSightAlerts;
+    var offer = !got.some(function (r) { return r.error; }) && A.offerSilver(profile, got[1].data, got[2].data, A.doneMap(got[0].data));
+    window.PlainSightPackageBox.mount(card, { reminder: offer ? { kind: "offer_silver", id: targetId, text: "All nine sessions are done. Offer them Silver as the next step: they keep the portal and everything saved in it." } : null,
+      client: client, practiceId: targetId, email: mail || profile.email, status: setStatus });
   }
 
   // The owner gets their own login, linked to this practice (schema v14).

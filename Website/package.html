@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your package — Plain Sight Practice Advisory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/assets/images/plainsight-favicon.svg">
+<link rel="apple-touch-icon" href="/assets/images/plainsight-favicon.png">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  .tier-pill { display:inline-block; background:rgba(184,147,95,0.14); color:var(--gold-dim); font-weight:700; letter-spacing:0.08em; text-transform:uppercase; font-size:0.78rem; padding:5px 14px; border-radius:100px; }
+  .steps { list-style:none; padding:0; margin:26px 0 0; }
+  .steps li { display:flex; gap:14px; padding:14px 0; border-top:1px solid var(--paper-line); align-items:flex-start; }
+  .steps .n { flex:0 0 26px; height:26px; border-radius:50%; border:1px solid var(--gold-dim); color:var(--gold); font-family:var(--serif); display:flex; align-items:center; justify-content:center; font-size:0.9rem; }
+  .steps .t { font-size:0.95rem; color:var(--text-soft); }
+</style>
+</head>
+<body>
+
+<div id="header-slot"></div>
+
+<!-- Where the payment page sends people back to. -->
+<section class="soft" style="padding:96px 0; min-height:60vh;">
+  <div class="container" style="max-width:640px;"><div class="card">
+    <h1 id="pg-title" style="font-size:1.9rem;">Your package</h1>
+    <p id="pg-text"></p>
+    <a id="pg-go" class="btn btn-primary" href="/login.html">Log in</a>
+  </div></div>
+</section>
+
+<div id="footer-slot"></div>
+
+<script src="/js/include.js"></script>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search), contact = ["Contact us", "/index.html#contact"], login = ["Log in", "/login.html"];
+    var m = q.get("paid") ? ["Thank you", "Your payment went through. If you're new to the portal, look for an email with a link to create your account. If you already have a login, your new package is ready.", login]
+      : q.get("link") === "closed" ? ["This link has closed", "It was already used, or it's more than 14 days old. Contact us and we'll send a new one.", contact]
+      : q.get("link") ? ["We couldn't open the payment page", "Please try the button in your email again in a few minutes.", contact]
+      : ["No payment was made", "Your package hasn't changed. The button in your email still works if you'd like to go ahead.", login];
+    document.getElementById("pg-title").textContent = m[0]; document.getElementById("pg-text").textContent = m[1];
+    var a = document.getElementById("pg-go"); a.textContent = m[2][0]; a.href = m[2][1];
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Membership — Plain Sight Practice Advisory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/assets/images/plainsight-favicon.svg">
+<link rel="stylesheet" href="/css/main.css">
+<style>
+  .mb { padding:22px 22px 18px; margin-bottom:16px; } .mb.now { border:2px solid var(--gold); } .mb h2 { font-size:1.4rem; margin:0 0 6px; } .mb ul { margin:10px 0 8px; padding-left:20px; line-height:1.5; color:var(--ink); } .mb li { margin-bottom:5px; }
+  .mb-tag { font-size:0.78rem; font-weight:700; border-radius:99px; padding:3px 11px; background:#E6F2EA; color:#2E7D4F; float:right; } .mb p { margin:0 0 8px; }
+  .mb-form { background:var(--paper-soft); border-left:3px solid var(--gold); padding:16px; margin-top:12px; } .mb-form fieldset { border:0; padding:0; margin:0 0 12px; } .mb-form legend { font-weight:600; color:var(--ink); margin-bottom:6px; }
+  .mb-form .opt { display:flex; gap:10px; align-items:center; padding:7px 0; color:var(--ink); } .mb-form .opt input { width:20px; height:20px; margin:0; } .mb-form textarea { width:100%; padding:11px; font-size:16px; margin:4px 0 10px; } .mb-form .btn { margin-right:10px; }
+  .mb-note { background:#F1ECE2; border-radius:4px; padding:12px 14px; margin:12px 0 0 !important; color:var(--ink); } .mb-err { color:#B4423C; font-weight:600; }
+</style>
+</head>
+<body>
+
+<div id="header-slot"></div>
+<div id="account-nav-slot"></div>
+<section class="soft" id="loading" style="padding:96px 0; text-align:center;"><div class="container"><p>Loading...</p></div></section>
+<section id="not-configured" style="display:none; padding:96px 0;"><div class="container narrow center"><h2>Not available yet</h2></div></section>
+<section id="panel" style="display:none; padding:48px 0 90px;">
+  <div class="container" style="max-width:760px;">
+    <span class="eyebrow">Client Portal</span>
+    <h1 style="font-size:2.1rem;">Your membership</h1>
+    <div id="mb-now"></div>
+    <h2 style="font-size:1.5rem; margin:30px 0 12px;">What each level includes</h2>
+    <div id="mb-all"></div>
+  </div>
+</section>
+<div id="footer-slot"></div>
+
+<script src="/js/include.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/js/supabase-config.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/packages.js"></script>
+<script src="/js/membership.js"></script>
+</body>
+</html>

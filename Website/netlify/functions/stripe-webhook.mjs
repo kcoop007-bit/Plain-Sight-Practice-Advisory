@@ -18,10 +18,12 @@
 //   REMINDER_FROM_NAME         default "Plain Sight Practice Advisory"
 
 import crypto from "node:crypto";
+import packages from "../../js/packages.js";
 import { sendWelcomeEmail, createAccountLink } from "../lib/welcome-email.mjs";
 import { db, recordOrder } from "../lib/orders.mjs";
+import { billing } from "../lib/billing.mjs";
+import { packagePaid, chargeChanged } from "../lib/package-paid.mjs";
 
-const TIER_BY_ONBOARD_CENTS = { 49500: "bronze", 295000: "silver", 950000: "gold" };
 
 function ok(msg) { return new Response(msg || "ok", { status: 200 }); }
 function bad(code, msg) { return new Response(msg || "error", { status: code }); }
@@ -43,8 +45,8 @@ async function stripeGet(path) {
   return r.json();
 }
 function tierFromLineItems(items) {
-  for (const it of items || []) { const p = it.price || {}; if (p.type === "one_time" && TIER_BY_ONBOARD_CENTS[p.unit_amount]) return TIER_BY_ONBOARD_CENTS[p.unit_amount]; }
-  for (const it of items || []) { const p = it.price || {}; if (TIER_BY_ONBOARD_CENTS[p.unit_amount]) return TIER_BY_ONBOARD_CENTS[p.unit_amount]; }
+  for (const it of items || []) { const p = it.price || {}; if (p.type === "one_time" && packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
+  for (const it of items || []) { const p = it.price || {}; if (packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
   return null;
 }
 async function sb(path, opts = {}) {
@@ -67,6 +69,12 @@ export default async (req) => {
 
   let event;
   try { event = JSON.parse(payload); } catch { return bad(400, "bad json"); }
+  // A change of package, or of a monthly charge. An error here asks Stripe to send it again; each step is safe to repeat.
+  const obj = (event.data && event.data.object) || {};
+  if (/^customer\.subscription\.(updated|deleted)$/.test(event.type) || (/^checkout\.session\.(completed|async_payment_succeeded)$/.test(event.type) && (obj.metadata || {}).kind === "package")) {
+    try { return ok(event.type.startsWith("customer") ? await chargeChanged(obj.id) : await packagePaid(await stripeGet("checkout/sessions/" + encodeURIComponent(obj.id)))); }
+    catch (e) { console.error("stripe-webhook package:", String((e && e.message) || e)); return bad(500, "retry"); }
+  }
   // A bank payment can clear days after checkout. The order already exists by then, so only the payment is marked.
   if (event.type === "checkout.session.async_payment_succeeded") {
     try { await db("memberships?paid_at=is.null&stripe_session_id=eq." + encodeURIComponent(event.data.object.id), { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ paid_at: new Date().toISOString() }) }); }
@@ -112,6 +120,9 @@ export default async (req) => {
     } catch (e) { console.error("stripe-webhook profile patch:", String((e && e.message) || e)); }
     try { await recordOrder(s, tier, userId); }
     catch (e) { console.error("stripe-webhook order:", String((e && e.message) || e)); }
+
+    try { await billing(userId); }   // so the monthly charge shows on their account from the first day
+    catch (e) { console.error("stripe-webhook billing:", String((e && e.message) || e)); }
 
     // #3 — make the create-account link and send the branded welcome email.
     let actionLink = null;

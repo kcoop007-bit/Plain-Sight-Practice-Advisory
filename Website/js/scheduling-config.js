@@ -31,21 +31,23 @@ window.MERIDIAN_SCHED = {
     { n: 8, title: "Restorations & Labs",                       dur: 105, remote: true  },
     { n: 9, title: "Keeping It: Peri-Implantitis & Full-Arch",  dur: 180, remote: true  }
   ],
-  // A 30-minute onboarding call sits one week ahead of Session 1 for Silver and
-  // Gold. It is scheduled automatically from the Session 1 slot the client picks
-  // rather than chosen separately — one fewer decision, and it cannot drift.
   // Booked FIRST, before Session 1 (Kevin, 2026-11-11): owner + office manager, by video.
   // Covers the implementation plan, the office manager's role and data entry, and the
-  // portal/resources walkthrough. Stored as session_number 0. Gold only.
+  // portal/resources walkthrough. Stored as session_number 0. Silver and Gold.
   onboardingCall: {
     title: "Onboarding & Portal Walkthrough",
-    dur: 60,
+    dur: 45,
     format: "video",
     leadDays: 2,             // no sooner than this many days out
     minDaysBeforeS1: 3,      // Session 1 sits 3–14 days after it
     maxDaysBeforeS1: 14,
-    tiers: ["gold"]
+    tiers: ["silver", "gold"]   // Silver books this call and nothing else
   },
+
+  // Quarterly strategy reviews: phone calls, Gold only, one year at a time. Stored as session_number 10 to 13.
+  // The first sits about 13 weeks after Session 1, and each of the others about 13 weeks after the one before.
+  // book-sessions.mjs keeps its own copy of these numbers; checks/check_sessions.py compares them.
+  reviews: { title: "Your Numbers and the Next Quarter", dur: 45, count: 4, gapMinDays: 84, gapMaxDays: 98 },
 
   gapMinDays: 14,          // earliest a session may sit after the previous one
   gapMaxDays: 21,          // latest ("2–3 weeks")

@@ -31,19 +31,24 @@
     listEl.innerHTML = "";
 
     // What needs Kevin, beside each name. A lookup that fails is said out loud, so a quiet list is never a false all-clear.
-    var got = await Promise.all([client.rpc("homework_overview"), client.from("memberships").select("*").order("created_at", { ascending: false }), client.from("practice_owners").select("*")]);
+    var got = await Promise.all([client.rpc("homework_overview"), client.from("memberships").select("*").order("created_at", { ascending: false }), client.from("practice_owners").select("*"), client.from("practice_billing").select("*"),
+      client.from("membership_requests").select("*").is("handled_at", null), client.from("account_reminders").select("*"), client.from("client_sessions").select("user_id,session_number,starts_at,ends_at").lt("starts_at", new Date().toISOString())]);
     if (got.some(function (r) { return r.error; })) setStatus("Some alerts could not be loaded, so this list may be missing some.", "#B4423C");
-    var hw = {}, orders = {}, owners = {}, bronze = [], emails = {};
+    var hw = {}, orders = {}, owners = {}, bronze = [], emails = {}, bills = {};
+    (got[3].data || []).forEach(function (b) { bills[b.practice_id] = b; });
+    var A = window.PlainSightAlerts, asks = {}, held = {}, done = A.doneMap(got[5].data);
+    (got[4].data || []).forEach(function (r) { (asks[r.practice_id] = asks[r.practice_id] || []).push(A.forRequest(r)); });
+    (got[6].data || []).forEach(function (s) { (held[s.user_id] = held[s.user_id] || []).push(s); });
     (got[0].data || []).forEach(function (h) { hw[h.practice_id] = h; });
     (got[1].data || []).forEach(function (o) { if (o.user_id) (orders[o.user_id] = orders[o.user_id] || []).push(o); else bronze.push(o); });
     (got[2].data || []).forEach(function (o) { owners[o.owner_id] = o.practice_id; });
     profilesRes.data.forEach(function (p) { emails[p.id] = p.practice_name || p.email; });
 
     var rows = profilesRes.data.map(function (p) {
-      var a = p.role === "admin" || p.is_active === false ? [] : owners[p.id] ? [] : window.PlainSightAlerts.forAccount(p, hw[p.id], orders[p.id]);
+      var a = p.role === "admin" || p.is_active === false ? [] : owners[p.id] ? [] : (asks[p.id] || []).concat(A.offerSilver(p, held[p.id], bills[p.id], done) ? [{ level: "red", text: "Nine sessions done: offer Silver" }] : [], A.forAccount(p, hw[p.id], orders[p.id], bills[p.id]));
       return { name: p.email || "", alerts: a, el: renderAccount(p, a, owners[p.id] && emails[owners[p.id]]) };
     }).concat(bronze.map(function (o) {
-      var a = window.PlainSightAlerts.forOrder(o);
+      var a = (A.callBuyer(o, done) ? [{ level: "red", text: "Call: their Playbook has arrived" }] : []).concat(A.forOrder(o));
       return { name: o.email || "", alerts: a, el: renderOrder(o, a) };
     }));
     function red(r) { return r.alerts.filter(function (x) { return x.level === "red"; }).length; }

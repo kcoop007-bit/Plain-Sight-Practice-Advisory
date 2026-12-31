@@ -43,7 +43,7 @@
       // Gold clients who have onboarded but not yet scheduled their nine
       // sessions are sent to the scheduler before seeing the portal.
       if (auth.profile && auth.profile.membership_tier === "gold") {
-        var cs = await client.from("client_sessions").select("id").eq("user_id", auth.user.id).limit(1);
+        var cs = await client.from("client_sessions").select("id").eq("user_id", auth.user.id).gt("session_number", 0).limit(1);
         if (!cs.error && (!cs.data || cs.data.length === 0)) { window.location.href = "/scheduling.html"; return; }
       }
       // Baselines no longer hold this page back (Kevin, 2026-12-31). Only goals.html waits for them.

@@ -12,7 +12,8 @@
 //   SUPABASE_URL
 //   SUPABASE_SERVICE_ROLE_KEY   (secret — bypasses RLS)
 
-const TIER_BY_ONBOARD_CENTS = { 49500: "bronze", 295000: "silver", 950000: "gold" };
+import packages from "../../js/packages.js";
+
 const WAIVER_VERSION = "v1-2026-07";
 
 function json(o, code = 200) {
@@ -28,8 +29,8 @@ async function stripeGet(path) {
 }
 function tierFromSession(session) {
   const items = (session.line_items && session.line_items.data) || [];
-  for (const it of items) { const p = it.price || {}; if (p.type === "one_time" && TIER_BY_ONBOARD_CENTS[p.unit_amount]) return TIER_BY_ONBOARD_CENTS[p.unit_amount]; }
-  for (const it of items) { const p = it.price || {}; if (TIER_BY_ONBOARD_CENTS[p.unit_amount]) return TIER_BY_ONBOARD_CENTS[p.unit_amount]; }
+  for (const it of items) { const p = it.price || {}; if (p.type === "one_time" && packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
+  for (const it of items) { const p = it.price || {}; if (packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
   return null;
 }
 

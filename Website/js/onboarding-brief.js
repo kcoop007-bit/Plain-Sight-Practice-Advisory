@@ -152,12 +152,12 @@
         '<div class="nb-discuss"><strong>Discuss:</strong> ' + esc(f.discuss) + '</div></li>';
     }).join("") + '</ol>';
 
-    h += '<h3 class="nb-h">Suggested 60-minute agenda</h3><ol class="nb-agenda">' +
-      '<li><strong>0–10 min · Introductions and goals.</strong> Owner and office manager; read back their one-year vision and 90-day win (below).</li>' +
-      '<li><strong>10–25 min · How implementation will run.</strong> The nine sessions, the 30-minute check-in that opens Sessions 2–9, and the between-session homework.</li>' +
-      '<li><strong>25–40 min · Office manager role and data entry.</strong> Who records what, where, and when each week — start with the first focus point above.</li>' +
-      '<li><strong>40–55 min · Portal and resources walkthrough.</strong> Logins, Goals & KPIs, reminders, and where each session\'s documents live.</li>' +
-      '<li><strong>55–60 min · Next steps.</strong> Confirm Session 1 date and anything to prepare.</li></ol>';
+    h += '<h3 class="nb-h">Suggested 45-minute agenda</h3><ol class="nb-agenda">' +
+      '<li><strong>0–5 min · Introductions and goals.</strong> Owner and office manager; read back their one-year vision and 90-day win (below).</li>' +
+      '<li><strong>5–15 min · How implementation will run.</strong> The nine sessions, the 30-minute check-in that opens Sessions 2–9, and the between-session homework.</li>' +
+      '<li><strong>15–27 min · Office manager role and data entry.</strong> Who records what, where, and when each week — start with the first focus point above.</li>' +
+      '<li><strong>27–40 min · Portal and resources walkthrough.</strong> Logins, Goals & KPIs, reminders, and where each session\'s documents live.</li>' +
+      '<li><strong>40–45 min · Next steps.</strong> Confirm Session 1 date and anything to prepare.</li></ol>';
 
     h += '<h3 class="nb-h">In their own words</h3>';
     h += quote("One-year vision", bl && bl.hard_vision) + quote("What would make the next 90 days a win", bl && bl.win_in_90_days) +

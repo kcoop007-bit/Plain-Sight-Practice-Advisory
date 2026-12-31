@@ -1,240 +1,106 @@
-// Powers reminders.html: clients add / delete / toggle reminders on their
-// account page. The Netlify function reminder-dispatch actually sends them.
+// Powers reminders.html. The automatic reminders are loaded at first login (js/auth.js); this page shows them, lets the
+// practice change, pause or delete them, and add its own. reminder-dispatch.mjs sends them.
 (function () {
-  var client, user, statusEl;
-  var NEEDS_DAYS = { daily: true, custom: true };
+  var S = window.MeridianReminders, T = window.MeridianReminderTemplates, DATED = { monthly: 1, quarterly: 3, biannual: 6, yearly: 12 };
+  var client, user, held = null, editing = null;
+  function $(id) { return document.getElementById(id); }
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function show(id, on) { $(id).style.display = on === false ? "none" : ""; }
+  function say(m, bad) { $("rf-status").textContent = m || ""; $("rf-status").style.color = bad ? "#B4423C" : "#2E7D4F"; }
+  function btn(label, fn, cls) { var b = el("button", "btn btn-outline-dark btn-sm" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", fn); return b; }
 
   async function main() {
     client = window.getSupabaseClient && window.getSupabaseClient();
-    if (!client) { show("#not-configured"); hide("#loading"); return; }
-    var auth = await window.MeridianAuth.requireLogin("/login.html");
-    if (!auth.user) return;
-    user = auth.user;
+    if (!client) { show("not-configured"); show("loading", false); return; }
+    var auth = await window.MeridianAuth.requireLogin("/login.html"); if (!auth.user) return; user = auth.user;
+    if (!window.MeridianAccess.canAccessPortal(auth.profile)) return location.replace("/account.html?noaccess=1");
+    var failed = await window.MeridianAuth.loadReminders(auth.profile || {}).then(function () { return ""; }, function (e) { return e.message; });
+    var head = (await client.rpc("practice_header")).data, owner = !!(head && head[0] && head[0].is_owner), admin = auth.profile.role === "admin";
+    if (!owner && !admin) held = ((await client.rpc("homework_status")).data || []).reduce(function (a, x) { a[x.session] = x.held_on; return a; }, {});
+    if (owner) $("rem-lead").textContent = "Your office manager's login already gets the automatic reminders. Add any of your own here, and they come to you. All times are Eastern.";
+    if (owner || admin) { show("auto-block", false); $("own-title").textContent = "Your reminders"; }
 
-    hide("#loading"); show("#panel");
-    statusEl = document.getElementById("rf-status");
-    document.getElementById("rf-email").placeholder = user.email;
-
-    var freq = document.getElementById("rf-frequency");
-    freq.addEventListener("change", toggleDays);
-    toggleDays();
-
-    document.getElementById("rem-form").addEventListener("submit", onAdd);
-    await seedStarters(client, auth);
-    await renderList();
-
-    var cancelBtn = document.getElementById("rf-cancel");
-    if (cancelBtn) {
-      cancelBtn.addEventListener("click", function () {
-        endEdit();
-        setStatus("Edit cancelled.");
-      });
-    }
-
-    var restoreBtn = document.getElementById("restore-starters");
-    if (restoreBtn) {
-      restoreBtn.addEventListener("click", function () { restoreStarters(client, auth); });
-    }
-  }
-
-
-  // Seed the starter schedule ONCE, and only when the account has no reminders
-  // at all. Guarded further by a unique index on (user_id, template_key), so a
-  // race or a double-click cannot produce duplicates — and a client who deletes
-  // a reminder does not get it silently resurrected on their next visit.
-  async function seedStarters(client, auth) {
-    if (!window.MeridianReminderTemplates) return;
-    if (!window.MeridianAccess.canAccessPortal(auth.profile)) return;
-    var existing = await client.from("reminders").select("id").eq("user_id", auth.user.id).limit(1);
-    if (existing.error || (existing.data && existing.data.length)) return;
-
-    var email = (auth.profile && auth.profile.target_email) || auth.user.email;
-    var rows = window.MeridianReminderTemplates.ALL.map(function (t) {
-      return window.MeridianReminderTemplates.toRow(t, auth.user.id, email);
+    fill("rf-month", S.MONTHS, 1); fill("rf-weekday", S.DAYS, 0); $("rf-weekday").value = "1";
+    for (var d = 1; d <= 31; d++) $("rf-day").appendChild(new Option(d === 31 ? "31, or the last day" : d, d));
+    for (var m = 300; m <= 1260; m += 15) { var v = ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2), h = Math.floor(m / 60); $("rf-time").appendChild(new Option((h % 12 || 12) + ":" + v.slice(3) + (h < 12 ? " AM" : " PM"), v)); }
+    reset(); $("rf-email").placeholder = user.email;
+    ["rf-frequency", "rf-month", "rf-day", "rf-weekday", "rf-time"].forEach(function (id) { $(id).addEventListener("change", fields); });
+    $("rf-weekdays").addEventListener("change", fields);
+    $("rem-form").addEventListener("submit", save);
+    $("rf-cancel").addEventListener("click", function () { reset(); say(""); });
+    $("restore").addEventListener("click", async function () {
+      try { var n = await window.MeridianAuth.loadReminders(auth.profile, true); $("restore-status").textContent = n ? n + (n === 1 ? " reminder is back." : " reminders are back.") : "Nothing was missing."; draw(); }
+      catch (e) { $("restore-status").textContent = "That didn't work: " + e.message; }
     });
-    var ins = await client.from("reminders").insert(rows);
-    if (ins.error) {
-      // Surfaced, not swallowed. A console.warn here meant a failed seed looked
-      // identical to "no starter reminders exist", which is exactly what went
-      // wrong the first time this shipped.
-      setStatus("Couldn't load the starter reminders: " + ins.error.message, "#B4423C");
-      console.warn("seed failed:", ins.error);
-    }
+    show("loading", false); show("panel"); if (failed) say("The automatic reminders didn't load: " + failed, true);
+    draw();
+  }
+  function fill(id, names, from) { names.forEach(function (n, i) { $(id).appendChild(new Option(n, i + from)); }); }
+
+  // ---- the form ----
+  function days() { return [].map.call(document.querySelectorAll("#rf-weekdays input:checked"), function (c) { return +c.value; }); }
+  function schedule() {
+    var f = $("rf-frequency").value, dated = !!DATED[f];
+    return { frequency: f, byweekday: f === "daily" ? days() : f === "weekly" ? [+$("rf-weekday").value] : null, day_of_month: dated ? +$("rf-day").value : null,
+      month_of_year: dated && f !== "monthly" ? +$("rf-month").value : null, time_local: $("rf-time").value };
+  }
+  function fields() {
+    var f = $("rf-frequency").value;
+    show("w-days", f === "daily"); show("w-weekday", f === "weekly"); show("w-day", !!DATED[f]); show("w-month", !!DATED[f] && f !== "monthly");
+    $("rf-month-label").textContent = f === "yearly" ? "Month" : "First month";
+    var s = schedule(); $("rf-says").textContent = f === "daily" && !s.byweekday.length ? "Choose at least one day." : S.describe(s) + ".";
+  }
+  function put(s) {
+    $("rf-frequency").value = s.frequency === "custom" ? "daily" : s.frequency; $("rf-weekday").value = s.frequency === "weekly" ? (s.byweekday || [1])[0] : 1;
+    $("rf-day").value = s.day_of_month || 1; $("rf-month").value = s.month_of_year || 1;
+    var t = String(s.time_local || "08:00").slice(0, 5); if (![].some.call($("rf-time").options, function (o) { return o.value === t; })) t = "08:00"; $("rf-time").value = t;
+    var w = s.byweekday && s.byweekday.length && s.frequency !== "weekly" ? s.byweekday : s.frequency === "daily" || s.frequency === "custom" ? [0, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
+    document.querySelectorAll("#rf-weekdays input").forEach(function (c) { c.checked = w.indexOf(+c.value) !== -1; });
+    fields();
+  }
+  function reset() {
+    editing = null; $("rem-form").reset(); put({ frequency: "weekly", byweekday: [1], time_local: "08:00" });
+    $("form-title").textContent = "Add your own reminder"; $("rf-save").textContent = "Add reminder"; show("rf-cancel", false);
+  }
+  function edit(r) {
+    editing = r; $("rf-title").value = r.title; $("rf-channel").value = r.channel || "email"; $("rf-email").value = r.target_email || ""; $("rf-notes").value = r.notes || ""; put(r);
+    $("form-title").textContent = "Change \u201c" + r.title + "\u201d"; $("rf-save").textContent = "Save changes"; show("rf-cancel"); say("");
+    $("form-title").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  async function save(e) {
+    e.preventDefault(); var s = schedule(); if (s.frequency === "daily" && !s.byweekday.length) return say("Choose at least one day.", true);
+    var row = Object.assign(s, { title: $("rf-title").value.trim(), channel: $("rf-channel").value, target_email: $("rf-email").value.trim() || null, notes: $("rf-notes").value.trim() || null, timezone: "America/New_York", updated_at: new Date().toISOString() });
+    if (!row.title) return say("Give it a name.", true);
+    var q = editing ? await client.from("reminders").update(row).eq("id", editing.id) : await client.from("reminders").insert([Object.assign(row, { user_id: user.id, category: "custom", active: true })]);
+    if (q.error) return say("That didn't save: " + q.error.message, true);
+    var was = editing; reset(); say(was ? "Saved." : "Added."); draw();
   }
 
-  // Manual re-seed. The automatic one only fires when the account has NO
-  // reminders at all, so anyone who had already created one — or hit a failed
-  // seed — could never get the starters. The unique index on
-  // (user_id, template_key) makes this safe to press repeatedly.
-  async function restoreStarters(client, auth) {
-    if (!window.MeridianReminderTemplates) {
-      setStatus("Starter reminder templates didn't load — try a hard refresh.", "#B4423C");
-      return;
-    }
-    setStatus("Loading starter reminders…");
-    var email = (auth.profile && auth.profile.target_email) || auth.user.email;
-    var rows = window.MeridianReminderTemplates.ALL.map(function (t) {
-      return window.MeridianReminderTemplates.toRow(t, auth.user.id, email);
-    });
-    var res = await client.from("reminders")
-      .upsert(rows, { onConflict: "user_id,template_key", ignoreDuplicates: true });
-    if (res.error) {
-      setStatus("Couldn't load them: " + res.error.message, "#B4423C");
-      console.warn("restore failed:", res.error);
-      return;
-    }
-    setStatus("Starter reminders loaded.", "#2E7D4F");
-    renderList();
+  // ---- the list ----
+  async function change(r, v) { var q = await client.from("reminders").update(Object.assign({ updated_at: new Date().toISOString() }, v)).eq("id", r.id); if (q.error) say("That didn't save: " + q.error.message, true); draw(); }
+  function waiting(r) { return r.starts_after && held && !(held[r.starts_after] && held[r.starts_after] < new Date().toLocaleDateString("en-CA", { timeZone: S.TZ })); }
+  function card(r) {
+    var t = T.find(r.template_key), c = el("div", "card rem-card" + (r.active ? "" : " off")), l = el("div", "rem-main"), b = el("div", "rem-btns"), wait = r.active && waiting(r);
+    l.appendChild(el("div", "rem-title", r.title)); l.appendChild(el("div", "rem-when", S.describe(r) + (r.target_email ? ", to " + r.target_email : "")));
+    if (!r.active) l.appendChild(el("span", "rem-tag", "Paused"));
+    if (wait) l.appendChild(el("span", "rem-tag", "Starts after Session " + r.starts_after + ", where your team learns it"));
+    if (t) {
+      var d = el("details"), u = el("ul"); d.appendChild(el("summary", "", "What it says")); d.appendChild(el("p", "", t.goal)); t.agenda.forEach(function (a) { u.appendChild(el("li", "", a)); }); d.appendChild(u);
+      d.appendChild(el("p", "", "Documents: " + t.docs.join(", ") + ".")); if (r.notes) d.appendChild(el("p", "", "Your note: " + r.notes)); l.appendChild(d);
+    } else if (r.notes) l.appendChild(el("div", "rem-when", r.notes));
+    if (wait) b.appendChild(btn("Start now", function () { change(r, { starts_after: null }); }));
+    b.appendChild(btn("Change", function () { edit(r); })); b.appendChild(btn(r.active ? "Pause" : "Resume", function () { change(r, { active: !r.active }); }));
+    var del = btn("Delete", function () { if (del.textContent === "Delete") { del.textContent = "Yes, delete it"; return; } client.from("reminders").delete().eq("id", r.id).then(draw); }, "rem-del"); b.appendChild(del);
+    c.appendChild(l); c.appendChild(b); return c;
   }
-
-  function show(s){var e=document.querySelector(s);if(e)e.style.display="";}
-  function hide(s){var e=document.querySelector(s);if(e)e.style.display="none";}
-  function setStatus(m,c){statusEl.textContent=m||"";statusEl.style.color=c||"var(--text-faint)";}
-
-  function toggleDays() {
-    var freq = document.getElementById("rf-frequency").value;
-    document.getElementById("rf-weekdays-wrap").style.display = NEEDS_DAYS[freq] ? "" : "none";
+  async function draw() {
+    var r = await client.from("reminders").select("*").eq("user_id", user.id).order("created_at", { ascending: true }), auto = $("auto-list"), letters = $("letter-list"), own = $("own-list");
+    [auto, letters, own].forEach(function (x) { x.innerHTML = ""; });
+    if (r.error) { own.appendChild(el("p", "", "Your reminders didn't load: " + r.error.message)); return; }
+    var order = T.ALL.map(function (t) { return t.key; }), rows = r.data.slice().sort(function (a, b) { return order.indexOf(a.template_key) - order.indexOf(b.template_key); });
+    rows.forEach(function (x) { var t = T.find(x.template_key); (t ? (t.category === "marketing" ? letters : auto) : own).appendChild(card(x)); });
+    if (!own.children.length) own.appendChild(el("p", "rem-when", "None yet. Add one below."));
+    if (!auto.children.length) auto.appendChild(el("p", "rem-when", "You've deleted these. Use the button below to bring them back."));
   }
-
-  function selectedWeekdays() {
-    var out = [];
-    document.querySelectorAll("#rf-weekdays input:checked").forEach(function (c) { out.push(parseInt(c.value, 10)); });
-    return out;
-  }
-
-  var editingId = null;   // null = the form is adding; otherwise updating this row
-
-  // Load a reminder into the form above and scroll to it. Reusing the add form
-  // rather than building a second one means the two can never drift apart in
-  // which fields they expose.
-  function startEdit(r) {
-    editingId = r.id;
-    document.getElementById("rf-title").value = r.title || "";
-    document.getElementById("rf-category").value = r.category || "custom";
-    document.getElementById("rf-channel").value = r.channel || "email";
-    document.getElementById("rf-frequency").value = r.frequency || "weekly";
-    document.getElementById("rf-time").value = (r.time_local || "07:00").slice(0, 5);
-    document.getElementById("rf-email").value = r.target_email || "";
-    document.getElementById("rf-notes").value = r.notes || "";
-    toggleDays();
-    var wds = r.byweekday || [];
-    document.querySelectorAll("#rf-weekdays input").forEach(function (c) {
-      c.checked = wds.indexOf(parseInt(c.value, 10)) !== -1;
-    });
-    var btn = document.querySelector('#rem-form button[type="submit"]');
-    if (btn) btn.textContent = "Update reminder";
-    var cancel = document.getElementById("rf-cancel");
-    if (cancel) cancel.style.display = "";
-    setStatus("Editing \u201c" + (r.title || "reminder") + "\u201d.");
-    document.getElementById("rem-form").scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
-  function endEdit() {
-    editingId = null;
-    document.getElementById("rem-form").reset();
-    document.getElementById("rf-time").value = "07:00";
-    toggleDays();
-    var btn = document.querySelector('#rem-form button[type="submit"]');
-    if (btn) btn.textContent = "Add reminder";
-    var cancel = document.getElementById("rf-cancel");
-    if (cancel) cancel.style.display = "none";
-  }
-
-  async function onAdd(e) {
-    e.preventDefault();
-    var freq = document.getElementById("rf-frequency").value;
-    var wds = selectedWeekdays();
-    if (NEEDS_DAYS[freq] && wds.length === 0) { setStatus("Pick at least one day.", "#B4423C"); return; }
-    setStatus("Saving…");
-
-    var payload = {
-      user_id: user.id,
-      title: document.getElementById("rf-title").value.trim(),
-      category: document.getElementById("rf-category").value,
-      channel: document.getElementById("rf-channel").value,
-      frequency: freq,
-      byweekday: NEEDS_DAYS[freq] ? wds : (freq === "weekly" ? [1] : null),
-      day_of_month: 1,
-      time_local: document.getElementById("rf-time").value || "07:00",
-      timezone: "America/New_York",
-      target_email: document.getElementById("rf-email").value.trim() || null,
-      notes: document.getElementById("rf-notes").value.trim() || null,
-      active: true
-    };
-    var res;
-    if (editingId) {
-      // Don't touch user_id or active on an edit — an edit is not a resume.
-      delete payload.user_id;
-      delete payload.active;
-      payload.updated_at = new Date().toISOString();
-      res = await client.from("reminders").update(payload).eq("id", editingId);
-    } else {
-      res = await client.from("reminders").insert([payload]);
-    }
-    if (res.error) { setStatus("Couldn't save: " + res.error.message, "#B4423C"); return; }
-    setStatus(editingId ? "Reminder updated." : "Reminder added.", "#2E7D4F");
-    endEdit();
-    renderList();
-  }
-
-  async function renderList() {
-    var res = await client.from("reminders").select("*").order("created_at", { ascending: false });
-    var list = document.getElementById("rem-list");
-    list.innerHTML = "";
-    if (res.error) { list.innerHTML = '<p style="color:#B4423C;">' + res.error.message + "</p>"; return; }
-    if (!res.data.length) { list.innerHTML = '<p style="color:var(--text-faint);">No reminders yet.</p>'; return; }
-
-    res.data.forEach(function (r) {
-      var card = document.createElement("div");
-      card.className = "card rem-card";
-
-      var left = document.createElement("div");
-      var t = document.createElement("div");
-      t.style.fontWeight = "600";
-      t.textContent = r.title + (r.active ? "" : "  (paused)");
-      if (!r.active) t.style.color = "var(--text-faint)";
-      left.appendChild(t);
-      var when = document.createElement("div");
-      when.className = "rem-when";
-      when.textContent = window.MeridianReminders.describe(r) + "  ·  " +
-        (r.channel === "email" ? "Email" : r.channel === "calendar" ? "Calendar" : "Email + calendar") +
-        (r.notes ? "  ·  " + r.notes : "");
-      left.appendChild(when);
-      card.appendChild(left);
-
-      var right = document.createElement("div");
-      right.style.cssText = "display:flex; gap:8px; align-items:center;";
-
-      var edit = document.createElement("button");
-      edit.className = "btn btn-outline-dark btn-sm";
-      edit.textContent = "Edit";
-      edit.addEventListener("click", function () { startEdit(r); });
-      right.appendChild(edit);
-
-      var toggle = document.createElement("button");
-      toggle.className = "btn btn-outline-dark btn-sm";
-      toggle.textContent = r.active ? "Pause" : "Resume";
-      toggle.addEventListener("click", async function () {
-        await client.from("reminders").update({ active: !r.active, updated_at: new Date().toISOString() }).eq("id", r.id);
-        renderList();
-      });
-      right.appendChild(toggle);
-
-      var del = document.createElement("button");
-      del.className = "btn btn-outline-dark btn-sm";
-      del.style.color = "#B4423C";
-      del.textContent = "Delete";
-      del.addEventListener("click", async function () {
-        if (!confirm('Delete "' + r.title + '"?')) return;
-        await client.from("reminders").delete().eq("id", r.id);
-        renderList();
-      });
-      right.appendChild(del);
-
-      card.appendChild(right);
-      list.appendChild(card);
-    });
-  }
-
   document.addEventListener("DOMContentLoaded", main);
 })();

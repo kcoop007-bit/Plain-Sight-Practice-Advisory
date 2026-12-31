@@ -51,9 +51,9 @@
 
 <section class="hero" style="padding:96px 0 40px;">
   <div class="container sched-wrap">
-    <span class="eyebrow">Gold implementation</span>
-    <h1 style="max-width:620px;">Schedule your nine sessions.</h1>
-    <p class="lead narrow" style="max-width:560px;">Pick a time for each session in order. We space them two to three weeks apart, and only show times your consultant is free.</p>
+    <span class="eyebrow">Client Portal</span>
+    <h1 id="sched-title" style="max-width:620px;">Schedule your sessions and reviews.</h1>
+    <p id="sched-lead" class="lead narrow" style="max-width:560px;">Pick a time for each session in order. We space them two to three weeks apart, then add a strategy review by phone every quarter. We only show times your consultant is free.</p>
   </div>
 </section>
 
@@ -61,9 +61,10 @@
   <div class="container sched-wrap">
     <div id="loading" class="muted">Loading your availability…</div>
     <div id="not-gold" style="display:none;">
-      <p>Session scheduling is part of the <strong>Gold</strong> program. If you believe you're seeing this in error, <a href="/index.html#contact">get in touch</a>.</p>
+      <p>Your office manager books from their own login. If you believe you're seeing this in error, <a href="/index.html#contact">get in touch</a>.</p>
       <p><a href="/resources.html">← Back to your portal</a></p>
     </div>
+    <p id="later" style="display:none;"><a href="/sessions.html">I'll book this later</a></p>
     <div id="wizard" style="display:none;">
       <div class="steps-rail" id="rail"></div>
       <div id="picker"></div>
@@ -79,7 +80,7 @@
     </div>
     <div id="done" style="display:none;">
       <h3 class="ok">You're booked.</h3>
-      <p>All nine sessions are on the calendar and your consultant has been notified. You'll find them in your portal any time.</p>
+      <p>Everything is on the calendar and your consultant has been notified. You'll find them in your portal any time.</p>
       <div id="done-list"></div>
       <p style="margin-top:18px;"><a href="/resources.html" class="btn btn-dark">Go to your portal</a></p>
     </div>
@@ -103,9 +104,11 @@
   var calMI = null, selDay = null; // calendar month-index + selected day
   // Booking steps: the onboarding call (session 0) comes first, then Sessions 1–9.
   var OB = CFG.onboardingCall;
-  var STEPS = [{ n: 0, title: OB.title, dur: OB.dur }].concat(CFG.sessions);
-  function stepName(st) { return st.n === 0 ? "Onboarding Call" : "Session " + st.n; }
-  function stepPill(st) { return st.n === 0 ? "Onboard" : "S" + st.n; }
+  var CALL = { n: 0, title: OB.title, dur: OB.dur }, RV = CFG.reviews, REVIEWS = [], STEPS, gold = true, oldS1 = null;
+  for (var r = 0; r < RV.count; r++) REVIEWS.push({ n: 10 + r, title: RV.title, dur: RV.dur });
+  STEPS = [CALL].concat(CFG.sessions, REVIEWS);
+  function stepName(st) { return st.n === 0 ? "Onboarding Call" : st.n > 9 ? "Strategy Review " + (st.n - 9) : "Session " + st.n; }
+  function stepPill(st) { return st.n === 0 ? "Onboard" : st.n > 9 ? "R" + (st.n - 9) : "S" + st.n; }
 
   // ---- ET helpers (mirror the server) ----
   function etOffset(ms) {
@@ -162,13 +165,20 @@
   function windowFor(idx) {
     var f = etParts(nowMs + CFG.firstLeadDays * 864e5);
     var hEnd = addDaysEt(f.y, f.mo, f.d, CFG.session1HorizonDays);           // last day Session 1 may sit
-    if (idx === 0) {                                                        // onboarding call
+    var n = STEPS[idx].n;
+    if (n === 1 && idx === 0) return { fromMs: etToUtcMs(f.y, f.mo, f.d, 0, 0), toMs: etToUtcMs(hEnd.y, hEnd.mo, hEnd.d, 23, 59) };   // the call was already held
+    if (n === 0) {                                                          // onboarding call
       var o = etParts(nowMs + OB.leadDays * 864e5);
       var oEnd = addDaysEt(hEnd.y, hEnd.mo, hEnd.d, -OB.minDaysBeforeS1);
       return { fromMs: etToUtcMs(o.y, o.mo, o.d, 0, 0), toMs: etToUtcMs(oEnd.y, oEnd.mo, oEnd.d, 23, 59) };
     }
+    if (n > 9) {                                                         // a review: about a quarter after Session 1, or after the review before it
+      var before = picks.filter(function (p) { return p.n === (n === 10 ? 1 : n - 1); })[0];
+      var from = etParts(before ? before.startMs : Math.max(oldS1 || nowMs, nowMs)), a2 = addDaysEt(from.y, from.mo, from.d, RV.gapMinDays), b2 = addDaysEt(from.y, from.mo, from.d, RV.gapMaxDays);
+      return { fromMs: etToUtcMs(a2.y, a2.mo, a2.d, 0, 0), toMs: etToUtcMs(b2.y, b2.mo, b2.d, 23, 59) };
+    }
     var prev = etParts(picks[idx - 1].startMs);
-    if (idx === 1) {                                                        // Session 1: 3–14 days after onboarding
+    if (n === 1) {                                                        // Session 1: 3–14 days after onboarding
       var a1 = addDaysEt(prev.y, prev.mo, prev.d, OB.minDaysBeforeS1);
       var b1 = addDaysEt(prev.y, prev.mo, prev.d, OB.maxDaysBeforeS1);
       var from1 = Math.max(etToUtcMs(a1.y, a1.mo, a1.d, 0, 0), etToUtcMs(f.y, f.mo, f.d, 0, 0));
@@ -206,7 +216,7 @@
   }
 
   function renderRail() {
-    var rail = document.getElementById("rail"); rail.innerHTML = "";
+    var rail = document.getElementById("rail"); rail.innerHTML = ""; if (STEPS.length === 1) return;
     STEPS.forEach(function (s, i) {
       var el = document.createElement("span");
       el.className = "pill " + (i < picks.length ? "done" : (i === picks.length ? "current" : ""));
@@ -230,7 +240,8 @@
     host.innerHTML = "";
     var head = document.createElement("div"); head.className = "sess-head";
     head.innerHTML = '<h3 style="margin:0;">' + stepName(s) + ': ' + s.title + '</h3><span class="dur">' + s.dur + ' min</span>';
-    if (s.n === 0) { var ob = document.createElement("p"); ob.className = "muted"; ob.textContent = "A 60-minute video call for the practice owner and office manager, before Session 1: how implementation will run, the office manager's role and data entry, and a walkthrough of the portal and resources."; head.appendChild(ob); }
+    if (s.n === 0) { var ob = document.createElement("p"); ob.className = "muted"; ob.textContent = "A " + s.dur + "-minute video call for the practice owner and office manager, before Session 1: how implementation will run, the office manager's role and data entry, and a walkthrough of the portal and resources."; head.appendChild(ob); }
+    if (s.n > 9) { var rp = document.createElement("p"); rp.className = "muted"; rp.textContent = "A " + s.dur + "-minute phone call to go over your numbers and plan the next quarter. We'll call your office. You have one every quarter."; head.appendChild(rp); }
     host.appendChild(head);
     if (idx > 0) {
       var back = document.createElement("button"); back.className = "btn-link"; back.textContent = "← change " + stepName(STEPS[idx - 1]);
@@ -240,7 +251,7 @@
 
     if (!windowHasAny(idx, win)) {
       var none = document.createElement("p"); none.className = "muted";
-      none.innerHTML = "No open times in the window for this " + (idx === 1 ? "session (3–14 days after the onboarding call). " : (idx === 0 ? "call. " : "session (2–3 weeks after the last one). ")) +
+      none.innerHTML = "No open times in the window for this " + (s.n === 1 ? "session" + (idx ? " (3–14 days after the onboarding call). " : ". ") : (s.n === 0 ? "call. " : s.n > 9 ? "review. " : "session (2–3 weeks after the last one). ")) +
         (idx > 0 ? "Try a different time for the previous step, or " : "") +
         '<a href="/index.html#contact">reach out</a> and we\'ll find a slot together.';
       host.appendChild(none);
@@ -298,7 +309,7 @@
   }
 
   function showReview() {
-    document.getElementById("wizard").style.display = "none";
+    document.getElementById("wizard").style.display = "none"; if (STEPS.length === 1) document.getElementById("confirm-btn").textContent = "Book the call";
     var rv = document.getElementById("review"); rv.style.display = "";
     var sum = document.getElementById("summary"); sum.innerHTML = "";
     picks.forEach(function (p, i) {
@@ -321,7 +332,8 @@
       var j = await res.json();
       if (!res.ok || j.error) { msg.className = "err"; msg.textContent = j.error || "Something went wrong. Please try again."; btn.disabled = false; return; }
       document.getElementById("review").style.display = "none";
-      var done = document.getElementById("done"); done.style.display = "";
+      var done = document.getElementById("done"); done.style.display = ""; document.getElementById("later").style.display = "none";
+      if (!gold) done.querySelector("p").textContent = "Your call is on the calendar. The confirmation is in your email, with the video link.";
       var dl = document.getElementById("done-list"); dl.innerHTML = "";
       picks.forEach(function (p, i) {
         var row = document.createElement("div"); row.className = "summary-row";
@@ -334,13 +346,13 @@
   function renderBooked(rows) {
     document.getElementById("loading").style.display = "none";
     var done = document.getElementById("done"); done.style.display = "";
-    done.querySelector("h3").textContent = "Your sessions";
-    done.querySelector("p").textContent = "These are on the calendar. Need to move one? Reach out and we'll adjust it.";
+    done.querySelector("h3").textContent = gold ? "Your sessions" : "Your onboarding call";
+    done.querySelector("p").textContent = gold ? "These are on the calendar. Need to move one? Reach out and we'll adjust it." : "It's on the calendar. Need to move it? Reach out and we'll adjust it.";
     var dl = document.getElementById("done-list"); dl.innerHTML = "";
     rows.sort(function (a, b) { return a.session_number - b.session_number; }).forEach(function (r) {
       var ms = Date.parse(r.starts_at);
       var row = document.createElement("div"); row.className = "summary-row";
-      row.innerHTML = '<div><strong>' + (r.session_number === 0 ? "Onboarding Call" : "Session " + r.session_number) + '</strong></div><div class="when">' + fmtDay(ms) + ' · ' + (r.ends_at ? fmtRange(ms, (Date.parse(r.ends_at) - ms) / 60000) : fmtRange(ms, (STEPS[r.session_number] || { dur: 0 }).dur)) + '</div>';
+      row.innerHTML = '<div><strong>' + stepName({ n: r.session_number }) + '</strong></div><div class="when">' + fmtDay(ms) + ' · ' + (r.ends_at ? fmtRange(ms, (Date.parse(r.ends_at) - ms) / 60000) : fmtRange(ms, ([CALL].concat(CFG.sessions, REVIEWS)[r.session_number] || { dur: 0 }).dur)) + '</div>';
       dl.appendChild(row);
     });
   }
@@ -364,20 +376,30 @@
     var sess = await client.auth.getSession();
     authToken = sess.data.session && sess.data.session.access_token;
 
-    if (!auth.profile || auth.profile.membership_tier !== "gold") {
+    var tier = auth.profile && auth.profile.membership_tier, own = await client.from("practice_owners").select("practice_id").eq("owner_id", auth.user.id).maybeSingle();
+    gold = tier === "gold";
+    if (!gold) {
+      document.getElementById("sched-title").textContent = "Book your onboarding call.";
+      document.getElementById("sched-lead").textContent = "45 minutes by video with the practice owner and the office manager. We'll cover how to run the nine sessions with your team, and walk through the portal.";
+    }
+    if ((!gold && tier !== "silver") || (own && own.data)) {
       document.getElementById("loading").style.display = "none";
       document.getElementById("not-gold").style.display = "";
       return;
     }
 
     var have = await client.from("client_sessions").select("*").eq("user_id", auth.user.id);
-    if (!have.error && have.data && have.data.length) { renderBooked(have.data); return; }
+    var got = have.data || [], hadCall = got.some(function (x) { return x.session_number === 0; });
+    var s1 = got.filter(function (x) { return x.session_number === 1; })[0], hadReviews = got.some(function (x) { return x.session_number > 9; });
+    if (gold ? s1 && hadReviews : hadCall) { renderBooked(got); return; }
+    if (s1) { renderBooked(got); oldS1 = Date.parse(s1.starts_at); document.getElementById("sched-title").textContent = "Book your strategy reviews."; }
+    STEPS = !gold ? [CALL] : [].concat(hadCall || s1 ? [] : [CALL], s1 ? [] : CFG.sessions, hadReviews ? [] : REVIEWS);
 
     await loadPractice(auth.user.id);
 
     // Busy-time window must cover the LAST possible session, not a fixed 175 days: Session 1 can now
     // sit up to session1HorizonDays out, and every later session up to gapMaxDays after the one before.
-    var spanDays = CFG.firstLeadDays + CFG.session1HorizonDays + (CFG.sessions.length - 1) * CFG.gapMaxDays + 7;
+    var spanDays = CFG.firstLeadDays + CFG.session1HorizonDays + Math.max((CFG.sessions.length - 1) * CFG.gapMaxDays, gold ? RV.count * RV.gapMaxDays : 0) + 7;
     var toISO = new Date(nowMs + spanDays * 864e5).toISOString();
     var av = await fetch("/.netlify/functions/availability?from=" + new Date(nowMs).toISOString() + "&to=" + toISO);
     var data = await av.json();
@@ -385,13 +407,13 @@
     busy = (data.busy || []).map(function (b) { return [Date.parse(b[0]), Date.parse(b[1])]; });
     if (data.now) nowMs = Date.parse(data.now);
 
-    document.getElementById("loading").style.display = "none";
+    document.getElementById("loading").style.display = "none"; if (!gold) document.getElementById("later").style.display = "";
     document.getElementById("wizard").style.display = "";
     renderPicker();
 
     document.getElementById("confirm-btn").addEventListener("click", confirmAll);
     document.getElementById("restart-btn").addEventListener("click", function () {
-      picks = []; renderPicker._idx = null; document.getElementById("review").style.display = "none";
+      picks = []; renderPicker._idx = null; selDay = null; document.getElementById("review").style.display = "none";
       document.getElementById("wizard").style.display = ""; renderPicker();
     });
   }
