@@ -40,6 +40,8 @@
     document.getElementById("goals-link").href = "/goals.html?user=" + targetId;
 
     await load();
+    var made = new URLSearchParams(window.location.search).get("made");
+    if (made && profile) setStatus(made === "emailed" ? "Login created. We've emailed them a link to choose a password." : "Done. They already had a login, so no email was sent.", "#2E7D4F");
   }
 
   function show(sel) { var el = document.querySelector(sel); if (el) el.style.display = ""; }
@@ -82,6 +84,7 @@
       if (o.address_at) [o.ship_name, o.ship_practice, o.ship_line1, o.ship_line2, o.ship_city + ", " + o.ship_state + " " + o.ship_zip].filter(Boolean).forEach(function (t) { var d = document.createElement("div"); d.textContent = t; a.appendChild(d); });
       else { a.className = "muted"; a.textContent = "No mailing address yet."; }
       c.appendChild(a);
+      if (!o.user_id && o.paid_at && o.email) c.appendChild(loginForm(o));
     }
     function box(text, col) {
       var l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("span"); i.type = "checkbox"; i.checked = !!o[col];
@@ -95,6 +98,36 @@
       l.appendChild(i); l.appendChild(s); return l;
     }
     draw(); return c;
+  }
+
+  // An order with no login: choose the package, confirm the address, and the buyer is emailed the link.
+  function loginForm(o) {
+    var f = document.createElement("form"); f.className = "add-login";
+    var t = document.createElement("h4"); t.textContent = "Portal login"; f.appendChild(t);
+    var l = document.createElement("label"), s = document.createElement("select"); l.textContent = "Package "; l.appendChild(s); f.appendChild(l);
+    [["gold", "Gold"], ["silver", "Silver"]].forEach(function (x) { var e = document.createElement("option"); e.value = x[0]; e.textContent = x[1]; s.appendChild(e); });
+    var ask = document.createElement("p"); ask.className = "muted"; f.appendChild(ask);
+    var go = document.createElement("button"), no = document.createElement("button"), sure = false;
+    go.className = "btn btn-primary btn-sm"; no.className = "btn btn-outline-dark btn-sm"; no.type = "button"; no.textContent = "Cancel"; f.appendChild(go); f.appendChild(no);
+    function draw() {
+      go.textContent = sure ? "Yes, create it and send the email" : "Create portal login"; no.style.display = sure ? "" : "none"; s.disabled = sure;
+      ask.textContent = sure ? "This opens the " + s.options[s.selectedIndex].text + " portal for " + o.email + " and emails them a link to choose a password." : "This order has no portal login.";
+    }
+    no.onclick = function () { sure = false; draw(); };
+    f.onsubmit = async function (e) {
+      e.preventDefault();
+      if (!sure) { sure = true; draw(); return; }
+      go.disabled = no.disabled = true; setStatus("Creating the login…");
+      var d = {}, ok = false;
+      try {
+        var ss = await client.auth.getSession();
+        var q = await fetch("/.netlify/functions/add-login", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + ss.data.session.access_token }, body: JSON.stringify({ order_id: o.id, tier: s.value }) });
+        ok = q.ok; d = await q.json();
+      } catch (x) { ok = false; }
+      if (ok) { window.location.replace("/account.html?user=" + d.user_id + "&made=" + (d.emailed ? "emailed" : "linked")); return; }
+      setStatus(d.error || "Something went wrong. Press the button again.", "#B4423C"); go.disabled = no.disabled = false; sure = false; draw();
+    };
+    draw(); return f;
   }
 
   // The owner gets their own login, linked to this practice (schema v14).
