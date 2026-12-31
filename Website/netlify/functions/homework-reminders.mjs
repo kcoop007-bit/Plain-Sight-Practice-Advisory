@@ -7,7 +7,9 @@
 // Environment: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BREVO_API_KEY, HOMEWORK_ALERT_TO (where the alerts go),
 // HOMEWORK_MODE, HOMEWORK_TEST_TO.
 import { reminder, alert, send } from "../lib/homework-email.mjs";
-export const config = { schedule: "0 13 * * *" };            // 8 or 9 AM Eastern
+// The schedule is OFF until Kevin approves a daily run. To turn it on (8 or 9 AM Eastern):
+// export const config = { schedule: "0 13 * * *" };
+export const config = {};
 
 async function sb(path, body, prefer) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
