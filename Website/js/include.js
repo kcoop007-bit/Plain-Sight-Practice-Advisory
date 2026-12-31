@@ -29,6 +29,39 @@
         link.setAttribute("href", "/resources.html");
         link.setAttribute("data-nav", "resources");
         addLogoutLink(link);
+        addAccountsLinks();
+      }
+    });
+  }
+
+  // Kevin's way back to the Accounts list, in the top menu and in the bar under it.
+  // Shown to the admin login only. The page itself refuses everyone else, so this is not the lock.
+  var adminCheck;
+  function addAccountsLinks() {
+    var client = window.getSupabaseClient && window.getSupabaseClient();
+    if (!client) return;
+    adminCheck = adminCheck || client.auth.getSession().then(function (res) {
+      var session = res && res.data && res.data.session;
+      if (!session) return false;
+      return client.from("profiles").select("role").eq("id", session.user.id).maybeSingle()
+        .then(function (r) { return !!(r.data && r.data.role === "admin"); });
+    }).catch(function () { return false; });
+    adminCheck.then(function (isAdmin) {
+      if (!isAdmin) return;
+      var here = /\/admin(\.html)?$/.test(window.location.pathname);
+      var menu = document.querySelector('#primaryNav .nav-cta');
+      if (menu && !document.querySelector('[data-nav="accounts"]')) {
+        var a = document.createElement("a");
+        a.href = "/admin.html"; a.textContent = "Accounts"; a.setAttribute("data-nav", "accounts");
+        if (here) a.classList.add("current");
+        menu.parentNode.insertBefore(a, menu);
+      }
+      var first = document.querySelector("#account-nav-slot a");
+      if (first && !document.querySelector('[data-acct="admin.html"]')) {
+        var b = first.cloneNode(false);
+        b.href = "/admin.html"; b.textContent = "Accounts"; b.setAttribute("data-acct", "admin.html");
+        b.classList.toggle("current", here);
+        first.parentNode.insertBefore(b, first);
       }
     });
   }
@@ -96,6 +129,7 @@
       var path = window.location.pathname.split("/").pop() || "";
       var el = document.querySelector('#account-nav-slot [data-acct="' + path + '"]');
       if (el) el.classList.add("current");
+      addAccountsLinks();
     });
     loadPartial("#footer-slot", "/partials/footer.html", function () {
       var y = document.getElementById("year");
