@@ -1,5 +1,5 @@
-// What each package is, what it costs and what it includes. The practice's
-// package page, the Accounts page and the payment functions all read this file, so they can't disagree.
+// What each package is, what it costs and what it includes. The ONLY copy: Become a Client, the
+// practice's membership page, the Accounts page and the payment functions all read this file, so they can't disagree.
 //
 // "adds" is what a package has on top of the one before it. What someone gains or gives up by moving is worked
 // out from these lists, never typed. A line with ready:false is not shown anywhere until it is true.

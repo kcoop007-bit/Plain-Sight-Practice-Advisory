@@ -86,11 +86,8 @@
       else { a.className = "muted"; a.textContent = "No mailing address yet."; }
       c.appendChild(a);
       if (!o.user_id && o.paid_at && o.email) {
-        c.appendChild(loginForm(o));
-        client.from("account_reminders").select("*").eq("subject_id", o.id).then(function (g) {
-          if (g.error || !window.PlainSightAlerts.callBuyer(o, window.PlainSightAlerts.doneMap(g.data))) return;
-          var k = document.createElement("div"); k.className = "pk"; c.appendChild(k);
-          window.PlainSightPackageBox.mount(k, { reminder: { kind: "call_buyer", id: o.id, text: "Their Playbook should have arrived about three weeks ago. Call to ask how it's going, and tell them what Silver adds." }, client: client, order: o, email: o.email, status: setStatus, done: function (d) { if (d.user_id) window.location.replace("/account.html?user=" + d.user_id + "&made=" + (d.emailed ? "emailed" : "linked")); } }); });
+        var k = document.createElement("div"); k.className = "pk"; c.appendChild(k);
+        client.from("account_reminders").select("*").eq("subject_id", o.id).then(function (g) { window.PlainSightPackageBox.mount(k, { reminder: !g.error && window.PlainSightAlerts.callBuyer(o, window.PlainSightAlerts.doneMap(g.data)) ? { kind: "call_buyer", id: o.id, text: "Their Playbook should have arrived about three weeks ago. Call to ask how it's going, and tell them what Silver adds." } : null, client: client, order: o, email: o.email, status: setStatus, done: function (d) { if (d.user_id) window.location.replace("/account.html?user=" + d.user_id + "&made=" + (d.emailed ? "emailed" : "linked")); } }); });
       }
     }
     function box(text, col) {
@@ -105,36 +102,6 @@
       l.appendChild(i); l.appendChild(s); return l;
     }
     draw(); return c;
-  }
-
-  // An order with no login: choose the package, confirm the address, and the buyer is emailed the link.
-  function loginForm(o) {
-    var f = document.createElement("form"); f.className = "add-login";
-    var t = document.createElement("h4"); t.textContent = "Portal login"; f.appendChild(t);
-    var l = document.createElement("label"), s = document.createElement("select"); l.textContent = "Package "; l.appendChild(s); f.appendChild(l);
-    [["gold", "Gold"], ["silver", "Silver"]].forEach(function (x) { var e = document.createElement("option"); e.value = x[0]; e.textContent = x[1]; s.appendChild(e); });
-    var ask = document.createElement("p"); ask.className = "muted"; f.appendChild(ask);
-    var go = document.createElement("button"), no = document.createElement("button"), sure = false;
-    go.className = "btn btn-primary btn-sm"; no.className = "btn btn-outline-dark btn-sm"; no.type = "button"; no.textContent = "Cancel"; f.appendChild(go); f.appendChild(no);
-    function draw() {
-      go.textContent = sure ? "Yes, create it and send the email" : "Create portal login"; no.style.display = sure ? "" : "none"; s.disabled = sure;
-      ask.textContent = sure ? "This opens the " + s.options[s.selectedIndex].text + " portal for " + o.email + " and emails them a link to choose a password." : "This order has no portal login.";
-    }
-    no.onclick = function () { sure = false; draw(); };
-    f.onsubmit = async function (e) {
-      e.preventDefault();
-      if (!sure) { sure = true; draw(); return; }
-      go.disabled = no.disabled = true; setStatus("Creating the login…");
-      var d = {}, ok = false;
-      try {
-        var ss = await client.auth.getSession();
-        var q = await fetch("/.netlify/functions/add-login", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + ss.data.session.access_token }, body: JSON.stringify({ order_id: o.id, tier: s.value }) });
-        ok = q.ok; d = await q.json();
-      } catch (x) { ok = false; }
-      if (ok) { window.location.replace("/account.html?user=" + d.user_id + "&made=" + (d.emailed ? "emailed" : "linked")); return; }
-      setStatus(d.error || "Something went wrong. Press the button again.", "#B4423C"); go.disabled = no.disabled = false; sure = false; draw();
-    };
-    draw(); return f;
   }
 
   // What the practice has, what it pays each month, and the buttons to change it (schema v16).

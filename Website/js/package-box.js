@@ -13,9 +13,6 @@ window.PlainSightPackageBox = (function () {
     return w;
   }
 
-  // The buttons that move a practice without a request stay hidden until they are approved.
-  var DIRECT = false;
-
   // opts: { client, practiceId | order, email, status(msg, color), done(result) }
   function mount(box, opts) {
     var v, order = opts.order;
@@ -81,7 +78,7 @@ window.PlainSightPackageBox = (function () {
         var u = el("ul"); v.late.forEach(function (s) { u.appendChild(el("li", "", day(s.starts_at) + ": " + s.title)); }); L.appendChild(u);
         act(L, "Cancel these appointments", "Take " + (v.late.length === 1 ? "this appointment" : "these " + v.late.length + " appointments") + " off your calendar and their account? This can't be undone.", function () { return pkg({ action: "cancel_sessions" }); }, "Appointments cancelled.", true); box.appendChild(L);
       }
-      if (v.next || !DIRECT) return;
+      if (v.next) return;
 
       var f = el("div", "pk-move"), l = el("label", "", "Change to "), sel = el("select"), out = el("div"); sel.appendChild(new Option("Choose a package", ""));
       P.ORDER.forEach(function (t) { if (t !== v.tier && !(order && t === "bronze")) sel.appendChild(new Option(K[t].label, t)); });

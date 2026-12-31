@@ -27,6 +27,7 @@
   .tier ul.feat li { position:relative; padding-left:26px; margin-bottom:11px; font-size:0.92rem; color:var(--text-soft); line-height:1.4; }
   .tier ul.feat li::before { content:""; position:absolute; left:0; top:7px; width:12px; height:7px; border-left:2px solid var(--gold); border-bottom:2px solid var(--gold); transform:rotate(-45deg); }
   .tier ul.feat li.carry { color:var(--text-faint); font-weight:600; }
+  .tier .without { font-size:0.88rem; color:var(--text-soft); border-top:1px solid var(--paper-line); padding-top:14px; margin:0 0 22px; }
   .tier .btn { margin-top:auto; width:100%; justify-content:center; }
   .pop-badge { position:absolute; top:-13px; left:50%; transform:translateX(-50%); background:#8A9099; color:#fff; font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:5px 14px; border-radius:100px; }
   .btn-silver { background:#8A9099; border-color:#8A9099; color:#fff; }
@@ -53,61 +54,7 @@
 
 <section>
   <div class="container">
-    <div class="tiers">
-
-      <!-- BRONZE -->
-      <div class="card tier">
-        <span class="tier-tag" style="color:#B87333;">Bronze</span>
-        <h3 class="tier-name">The Playbook</h3>
-        <div class="price"><span class="amt">$495</span> <span class="per">one-time</span></div>
-        <div class="price-note">Lifetime access to this edition</div>
-        <p class="lead-line">Everything we know, in your hands. You implement it yourself, at your pace.</p>
-        <ul class="feat">
-          <li>The complete Implant Practice Playbook and Active Documents Supplement, printed and mailed to you</li>
-          <li>All 43 ready-to-run documents — scripts, worksheets, consent forms</li>
-          <li>The recurring daily / weekly / monthly schedule that turns intention into a system</li>
-          <li>The same system our on-site clients run — no diluted version</li>
-        </ul>
-        <a class="btn btn-outline-dark" data-tier="bronze" href="#">Get the Playbook</a>
-      </div>
-
-      <!-- SILVER (featured) -->
-      <div class="card tier featured">
-        <span class="pop-badge">Most chosen</span>
-        <span class="tier-tag" style="color:#8A9099;">Silver</span>
-        <h3 class="tier-name">Playbook + Platform</h3>
-        <div class="price"><span class="amt">$2,950</span> <span class="per">onboarding</span></div>
-        <div class="price-note">then $395 / month</div>
-        <p class="lead-line">Implement it yourself — with the tools that make it actually stick.</p>
-        <ul class="feat">
-          <li class="carry">Everything in Bronze, plus —</li>
-          <li>Your private Plain Sight client portal</li>
-          <li>KPI trackers &amp; goal dashboards that show whether it's working</li>
-          <li>Animated implementation videos that walk your team through each system</li>
-          <li>Automated cadence reminders so the huddle and the review never get skipped</li>
-          <li>Ongoing resource library &amp; email support</li>
-        </ul>
-        <a class="btn btn-silver" data-tier="silver" href="#">Start Silver</a>
-      </div>
-
-      <!-- GOLD -->
-      <div class="card tier">
-        <span class="tier-tag" style="color:#C9A227;">Gold</span>
-        <h3 class="tier-name">Premium, On-Site Implementation</h3>
-        <div class="price"><span class="amt">$9,500</span> <span class="per">onboarding</span></div>
-        <div class="price-note">then $2,500 / month</div>
-        <p class="lead-line">We come to you and build the whole system into your practice.</p>
-        <ul class="feat">
-          <li class="carry">Everything in Silver, plus —</li>
-          <li>A Plain Sight client-development specialist on-site</li>
-          <li>The full nine-session curriculum, delivered with your team in your office</li>
-          <li>Monthly specialist support &amp; optimization</li>
-          <li>Quarterly strategy reviews and priority access</li>
-        </ul>
-        <a class="btn btn-outline-dark" data-tier="gold" href="#">Apply for Gold</a>
-      </div>
-
-    </div>
+    <div class="tiers" id="tiers"></div>
     <p class="microcopy">Secure checkout. Silver &amp; Gold are month-to-month after onboarding — cancel anytime. After payment, Silver and Gold members go straight to a short onboarding questionnaire. Bronze orders are mailed.</p>
   </div>
 </section>
@@ -127,7 +74,7 @@
       <div>
         <div class="pillar-num">02</div>
         <h3>Coaching structure, without the coaching retainer</h3>
-        <p>A dental practice coach runs $2,000–$5,000 a month. Silver gives your team the structure a coach installs — the trackers, the videos, the cadence — for $395 a month, so the Playbook doesn't end up in a drawer.</p>
+        <p>A dental practice coach runs $2,000–$5,000 a month. Silver gives your team the structure a coach installs — the training materials, the trackers and the schedule, for <span data-monthly="silver"></span> a month, so the Playbook doesn't end up in a drawer.</p>
       </div>
       <div>
         <div class="pillar-num">03</div>
@@ -141,9 +88,9 @@
 <section>
   <div class="container narrow">
     <div class="section-head"><span class="eyebrow">Questions</span><h2>Before you choose</h2></div>
-    <div class="faq-item"><h4>Can I upgrade later?</h4><p>Yes. Start with the Playbook and move up to Silver or Gold whenever you're ready — your onboarding credit carries forward.</p></div>
-    <div class="faq-item"><h4>What happens right after I enroll?</h4><p>You'll go straight to a short onboarding questionnaire so we can tailor everything to your practice — your goals, your team, your current systems.</p></div>
-    <div class="faq-item"><h4>Are Silver and Gold long contracts?</h4><p>No. After the one-time onboarding, both are month-to-month. You can pause or cancel anytime.</p></div>
+    <div class="faq-item"><h4>Can I upgrade later?</h4><p>Yes. Start with the Playbook and move up to Silver or Gold whenever you're ready. What you've already paid counts toward the onboarding fee.</p></div>
+    <div class="faq-item"><h4>What happens right after I enroll?</h4><p>With Silver or Gold, you'll go straight to a short onboarding questionnaire about your goals, your team and your current systems. With Bronze, we mail your Playbook and documents.</p></div>
+    <div class="faq-item"><h4>Are Silver and Gold long contracts?</h4><p>No. After the one-time onboarding, both are month-to-month. Contact us anytime to change or cancel. You keep what you've paid for until the end of that month.</p></div>
     <div class="faq-item"><h4>Not sure which fits?</h4><p><a href="/index.html#contact" style="color:var(--gold-dim); font-weight:600;">Get in touch</a> and we'll help you pick the right level for where your practice is today.</p></div>
   </div>
 </section>
@@ -152,8 +99,25 @@
 
 <script src="/js/include.js"></script>
 <script src="/js/pricing-config.js"></script>
+<script src="/js/packages.js"></script>
 <script>
   (function () {
+    // The packages come from js/packages.js, the same list the practice sees in its account.
+    var P = window.PlainSightPackages, look = { bronze: ["#B87333", "btn-outline-dark", "Get the Playbook"], silver: ["#8A9099", "btn-silver", "Start Silver"], gold: ["#C9A227", "btn-outline-dark", "Apply for Gold"] };
+    function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; }
+    P.ORDER.forEach(function (t, i) {
+      var k = P.PACKAGES[t], c = el("div", "card tier" + (t === "silver" ? " featured" : "")), h = el("span", "tier-tag", k.label), pr = el("div", "price"), u = el("ul", "feat"), b = el("a", "btn " + look[t][1], look[t][2]);
+      if (t === "silver") c.appendChild(el("span", "pop-badge", "Recommended"));
+      h.style.color = look[t][0]; c.appendChild(h); c.appendChild(el("h3", "tier-name", k.name));
+      pr.appendChild(el("span", "amt", P.money(k.fee))); pr.appendChild(document.createTextNode(" ")); pr.appendChild(el("span", "per", k.monthly ? "onboarding" : "one time")); c.appendChild(pr);
+      c.appendChild(el("div", "price-note", k.monthly ? "then " + P.money(k.monthly) + " / month" : "No monthly payment"));
+      var fit = el("p", "lead-line"); fit.appendChild(el("strong", "", "Choose this if: ")); fit.appendChild(document.createTextNode(k.fit.charAt(0).toLowerCase() + k.fit.slice(1))); c.appendChild(fit);
+      if (i) u.appendChild(el("li", "carry", "Everything in " + P.PACKAGES[P.ORDER[i - 1]].label + ", plus:"));
+      P.lines(t).forEach(function (x) { u.appendChild(el("li", "", x)); }); c.appendChild(u);
+      if (k.without) { var w = el("p", "without"); w.appendChild(el("strong", "", "What it leaves out: ")); w.appendChild(document.createTextNode(k.without)); c.appendChild(w); }
+      b.setAttribute("data-tier", t); b.href = "#"; c.appendChild(b); document.getElementById("tiers").appendChild(c);
+    });
+    document.querySelectorAll("[data-monthly]").forEach(function (e) { e.textContent = P.money(P.PACKAGES[e.getAttribute("data-monthly")].monthly); });
     var cfg = window.MERIDIAN_PRICING || { tiers:{}, fallback:"/index.html#contact" };
     document.querySelectorAll("[data-tier]").forEach(function (btn) {
       var t = btn.getAttribute("data-tier");
