@@ -5,10 +5,11 @@ const site = () => process.env.SITE_URL || "https://plainsightpracticeadvisory.c
 export const day = (d) => new Date(d).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", year: "numeric" });
 export const payPage = (to, offer, same) => ({ subject: `Your Plain Sight ${K[to].label} program`, htmlContent: wrap([
   same ? `Your ${K[to].label} program continues month to month. Press the button to review and set up the monthly payment.` : `Your ${K[to].label} program is ready to start. Press the button to review and pay. ${to === "gold" ? "Your Gold access opens" : "Your portal opens"} as soon as the payment goes through.`,
+  ...(K[to].extraNote ? [K[to].extraNote] : []),
   "The link works for 14 days."], "Review and pay", site() + "/.netlify/functions/package-pay?offer=" + offer) });
-export const goingDown = (from, to, when, late, usual = true) => ({ subject: `Your package changes on ${day(when)}`, htmlContent: wrap([
+export const goingDown = (from, to, when, late, usual = true, pays = K[from].monthly) => ({ subject: `Your package changes on ${day(when)}`, htmlContent: wrap([
   to === "bronze" ? `Your ${K[from].label} membership ends on ${day(when)}, the end of the month you've paid for. Your portal stays open until then, and you won't be charged again. The printed Playbook and documents are yours to keep. We'll keep your saved work in case you come back.`
-    : `You keep everything in ${K[from].label} until ${day(when)}, the end of the month you've paid for. That day you move to ${K[to].label}.${usual ? ` Your monthly charge changes from ${P.money(K[from].monthly)} to ${P.money(K[to].monthly)}.` : ""} Your portal and everything you've saved stay the same.`,
+    : `You keep everything in ${K[from].label} until ${day(when)}, the end of the month you've paid for. That day you move to ${K[to].label}.${usual ? ` Your monthly charge changes from ${P.money(pays)} to ${P.money(K[to].monthly)}.` : ""} Your portal and everything you've saved stay the same.`,
   ...(late ? [`You have ${late} appointment${late === 1 ? "" : "s"} booked after that date. ${late === 1 ? "It" : "They"} won't take place.`] : []),
   "If you change your mind before then, contact us and we'll keep you where you are."], "Contact us", site() + "/index.html#contact") });
 // Approved after the paid month they asked in had already ended.
@@ -17,7 +18,7 @@ export const movedDown = (from, to, end, late) => ({ subject: to === "bronze" ? 
     : `We've moved you from ${K[from].label} to ${K[to].label}, as you asked. Your portal and everything you've saved stay the same.`,
   ...(end ? [`Your request counts from the day you made it. The month you had paid for ended on ${day(end)}, so we'll refund ${to === "bronze" ? "what you were charged after that" : "the difference on what you were charged after that"}.`] : []),
   ...(late ? [`You have ${late} appointment${late === 1 ? "" : "s"} booked that won't take place.`] : [])], "Contact us", site() + "/index.html#contact") });
-export const staying = (tier) => ({ subject: `You're staying on ${K[tier].label}`, htmlContent: wrap([`Your package won't change. You're still on ${K[tier].label}, at ${P.money(K[tier].monthly)} a month.`], "Open your portal", site() + "/sessions.html") });
+export const staying = (tier, pays = K[tier].monthly) => ({ subject: `You're staying on ${K[tier].label}`, htmlContent: wrap([`Your package won't change. You're still on ${K[tier].label}, at ${P.money(pays)} a month.`], "Open your portal", site() + "/sessions.html") });
 export const movedUp = (to) => ({ subject: `You're on ${K[to].label} now`, htmlContent: wrap([`Thank you. Your payment went through and your ${K[to].label} program is open.`, to === "gold" ? "The next step is to choose the dates for your sessions." : "Everything is ready in your portal."], to === "gold" ? "Choose your dates" : "Open your portal", site() + (to === "gold" ? "/scheduling.html" : "/sessions.html")) });
 const about = (tier, want) => (want === "stop" ? `stop your ${K[tier].label} membership` : want === "talk" ? "talk about your membership" : `talk about moving from ${K[tier].label} to ${K[want].label}`);
 // `down` is set for a request to stop or move down: { until } is the end of the month they have paid for, if there is one.

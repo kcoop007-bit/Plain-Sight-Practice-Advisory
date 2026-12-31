@@ -71,7 +71,7 @@ window.PlainSightPackageBox = (function () {
       });
       if (v.next) {
         var n = el("div", "pk-plan"); n.appendChild(el("p", "", v.next.tier === v.tier ? "The monthly charge stops on " + day(v.next.on) + ". They stay on " + K[v.tier].label + "." : "Moves to " + K[v.next.tier].label + " on " + day(v.next.on) + "."));
-        act(n, "Undo this change", "Keep them on " + K[v.tier].label + " at " + P.money(K[v.tier].monthly) + " a month?" + (v.next.tier === v.tier ? "" : " They'll get an email saying so."), function () { return pkg({ action: "undo" }); }, "Undone. Nothing changes.", true); box.appendChild(n);
+        act(n, "Undo this change", "Keep them on " + K[v.tier].label + " at " + P.money(v.next.tier === "bronze" || v.next.tier === v.tier ? v.monthly : K[v.tier].monthly) + " a month?" + (v.next.tier === v.tier ? "" : " They'll get an email saying so."), function () { return pkg({ action: "undo" }); }, "Undone. Nothing changes.", true); box.appendChild(n);
       }
       if (v.late && v.late.length) {
         var L = el("div", "pk-plan"); L.appendChild(el("p", "", v.late.length === 1 ? "1 booked appointment falls after Gold ends:" : v.late.length + " booked appointments fall after Gold ends:"));
@@ -87,7 +87,7 @@ window.PlainSightPackageBox = (function () {
       if (order || v.tier === "bronze") return;
       var m = el("div", "pk-month");
       if (v.live) act(m, "Stop the monthly charge, keep " + K[v.tier].label, "The " + P.money(v.monthly) + " charge ends on " + day(v.paid_until) + " and they stay on " + K[v.tier].label + ". They won't get an email.", function () { return pkg({ action: "stop" }); }, "The monthly charge will stop.", true);
-      else act(m, "Start the monthly charge", "Email " + opts.email + " a page to start paying " + P.money(K[v.tier].monthly) + " a month for " + K[v.tier].label + "?", function () { return pkg({ action: "send", to: v.tier }); }, sent, true);
+      else act(m, "Start the monthly charge", "Email " + opts.email + " a page to start paying " + P.money(K[v.tier].monthly) + " a month for " + K[v.tier].label + (K[v.tier].extra ? ", " + K[v.tier].extra : "") + "?", function () { return pkg({ action: "send", to: v.tier }); }, sent, true);
       box.appendChild(m);
     }
     function sent(d) { return "Payment page sent to " + d.email + ". It works for 14 days."; }
@@ -96,7 +96,7 @@ window.PlainSightPackageBox = (function () {
       var up = P.rank(to) > P.rank(v.tier), a = K[v.tier], b = K[to], fee = v.fees[to] || 0;
       out.appendChild(difference(v.tier, to));
       if (up) {
-        out.appendChild(el("p", "pk-cost", (fee ? P.money(fee) + " onboarding + " + P.money(b.monthly) + " first month = " + P.money(fee + b.monthly) + " today, then " : "") + P.money(b.monthly) + " a month." + (v.live ? " Their " + P.money(v.monthly) + " charge stops, and its unused days come off the next bill." : "")));
+        out.appendChild(el("p", "pk-cost", (fee ? P.money(fee) + " onboarding + " + P.money(b.monthly) + " first month = " + P.money(fee + b.monthly) + " today, then " : "") + P.money(b.monthly) + " a month" + (b.extra ? ", " + b.extra : "") + "." + (v.live ? " Their " + P.money(v.monthly) + " charge stops, and its unused days come off the next bill." : "")));
         act(out, "Email them a payment page", "Send " + opts.email + " a page to pay for " + b.label + "? Nothing changes until they pay.", function () { return pkg({ action: "send", to: to }); }, sent);
         act(out, "Open " + b.label + " without a payment", order ? "This opens the " + b.label + " portal for " + opts.email + " and emails them a link to choose a password." : "They move to " + b.label + " now. " + (v.live ? "Their " + P.money(v.monthly) + " monthly charge stays as it is." : "No charge is started.") + " They won't get an email.",
           function () { return order ? call("add-login", { order_id: order.id, tier: to }) : pkg({ action: "move", to: to }); }, "Done. They're on " + b.label + ".", true);

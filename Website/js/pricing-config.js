@@ -13,9 +13,9 @@
 window.MERIDIAN_PRICING = {
   fallback: "/index.html#contact",
   tiers: {
-    bronze: { stripeLink: "https://buy.stripe.com/test_28E14nedZfIPayHfDR6Na00" },   // TEST — one-time $495
-    silver: { stripeLink: "https://buy.stripe.com/test_fZu14n8TFeEL22b1N16Na05" },   // TEST — $2,950 onboarding + $395/mo
-    gold:   { stripeLink: "https://buy.stripe.com/test_5kQdR92vh54bcGP0IX6Na03" }    // TEST — $9,500 onboarding + $2,500/mo
+    bronze: { stripeLink: "https://buy.stripe.com/test_7sY8wPc5RfIP5en8bp6Na06" },   // TEST — one-time $795
+    silver: { stripeLink: "https://buy.stripe.com/test_aFa5kD5Ht68fbCL63h6Na07" },   // TEST — $2,950 onboarding + $595/mo
+    gold:   { stripeLink: "https://buy.stripe.com/test_00w6oHd9V2W39uD77l6Na08" }    // TEST — $14,500 onboarding + $2,950/mo, plus travel
   }
   // NOTE: these are Stripe TEST links. Before going live, swap in the three
   // live (buy.stripe.com/…, no "test_") links and set Netlify's STRIPE_SECRET_KEY

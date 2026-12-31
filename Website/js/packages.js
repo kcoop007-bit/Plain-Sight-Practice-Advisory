@@ -14,7 +14,7 @@
   var ORDER = ["bronze", "silver", "gold"];
   var P = {
     bronze: {
-      label: "Bronze", name: "The Playbook", fee: 49500, monthly: 0,
+      label: "Bronze", name: "The Playbook", fee: 79500, monthly: 0, pastFees: [49500],
       fit: "You want the whole system in writing, and your team will put it in place on its own.",
       adds: [
         { text: "The complete Implant Practice Playbook, printed and mailed to you" },
@@ -24,7 +24,7 @@
       without: "There is no client portal, online tracking or training from us."
     },
     silver: {
-      label: "Silver", name: "Playbook + Platform", fee: 295000, monthly: 39500,
+      label: "Silver", name: "Playbook + Platform", fee: 295000, monthly: 59500, pastMonthly: [39500],
       fit: "Someone on your team will lead the training, and you want the tools to keep it on track.",
       adds: [
         { text: "Your private client portal, with one login for your manager and one for the owner" },
@@ -39,7 +39,8 @@
       without: "Your own team runs the sessions. We don't come to your office. The portal, documents and tools are the same as Gold's."
     },
     gold: {
-      label: "Gold", name: "Premium, On-Site Implementation", fee: 950000, monthly: 250000,
+      label: "Gold", name: "Premium, On-Site Implementation", fee: 1450000, monthly: 295000, pastFees: [950000], pastMonthly: [250000],
+      extra: "plus travel", extraNote: "Travel to your office is billed separately.",
       fit: "You want us to train your team and stay with you while the system takes hold.",
       adds: [
         { text: "A Plain Sight specialist who trains your team" },
@@ -60,7 +61,9 @@
   function isMonthly(t, cents) { return [P[t].monthly].concat(P[t].pastMonthly || []).indexOf(cents) !== -1; }
   // Which package a one-time amount belongs to, today's price or an older one.
   function tierOfFee(cents) { return ORDER.filter(function (t) { return fees(t).indexOf(cents) !== -1; })[0] || null; }
+  // Which package was bought, from the lines of a checkout. Monthly lines are skipped: one package's month can equal another's fee.
+  function tierOfItems(items) { return (items || []).map(function (it) { var p = it.price || {}; return p.type === "recurring" || p.recurring ? null : tierOfFee(p.unit_amount); }).filter(Boolean)[0] || null; }
   // The one-time fee inside what someone paid at checkout, which may include a first month.
   function feeIn(t, total) { return fees(t).filter(function (f) { return total === f || isMonthly(t, total - f); })[0] || P[t].fee; }
-  return { fees: fees, isMonthly: isMonthly, tierOfFee: tierOfFee, feeIn: feeIn, ORDER: ORDER, PACKAGES: P, rank: rank, lines: lines, between: between, money: money };
+  return { fees: fees, isMonthly: isMonthly, tierOfFee: tierOfFee, tierOfItems: tierOfItems, feeIn: feeIn, ORDER: ORDER, PACKAGES: P, rank: rank, lines: lines, between: between, money: money };
 });

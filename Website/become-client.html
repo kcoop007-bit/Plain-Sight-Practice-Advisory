@@ -68,8 +68,8 @@
     <div class="rationale">
       <div>
         <div class="pillar-num">01</div>
-        <h3>The Playbook, for the price of a textbook</h3>
-        <p>Premium practice toolkits sell for $200–$500. Bronze puts the entire operating system — the one behind every Plain Sight engagement — in that range, so there's no reason to start from scratch.</p>
+        <h3>The Playbook, for one payment</h3>
+        <p>Bronze puts the entire operating system — the one behind every Plain Sight engagement — in your hands for a single payment of <span data-fee="bronze"></span>, so there's no reason to start from scratch.</p>
       </div>
       <div>
         <div class="pillar-num">02</div>
@@ -78,8 +78,8 @@
       </div>
       <div>
         <div class="pillar-num">03</div>
-        <h3>A specialist in the room, for less than one stalled case</h3>
-        <p>Done-for-you implementation typically starts at $5,000–$15,000 to onboard plus thousands a month. Gold puts a specialist on-site to install the system — for less than the margin on a single full-arch case that never closed.</p>
+        <h3>A specialist in the room</h3>
+        <p>Done-for-you implementation typically starts at $5,000–$15,000 to onboard plus thousands a month. Gold puts a specialist on-site to install the system, then supports your team every month.</p>
       </div>
     </div>
   </div>
@@ -110,7 +110,7 @@
       if (t === "silver") c.appendChild(el("span", "pop-badge", "Recommended"));
       h.style.color = look[t][0]; c.appendChild(h); c.appendChild(el("h3", "tier-name", k.name));
       pr.appendChild(el("span", "amt", P.money(k.fee))); pr.appendChild(document.createTextNode(" ")); pr.appendChild(el("span", "per", k.monthly ? "onboarding" : "one time")); c.appendChild(pr);
-      c.appendChild(el("div", "price-note", k.monthly ? "then " + P.money(k.monthly) + " / month" : "No monthly payment"));
+      c.appendChild(el("div", "price-note", k.monthly ? "then " + P.money(k.monthly) + " / month" + (k.extra ? ", " + k.extra : "") : "No monthly payment"));
       var fit = el("p", "lead-line"); fit.appendChild(el("strong", "", "Choose this if: ")); fit.appendChild(document.createTextNode(k.fit.charAt(0).toLowerCase() + k.fit.slice(1))); c.appendChild(fit);
       if (i) u.appendChild(el("li", "carry", "Everything in " + P.PACKAGES[P.ORDER[i - 1]].label + ", plus:"));
       P.lines(t).forEach(function (x) { u.appendChild(el("li", "", x)); }); c.appendChild(u);
@@ -118,6 +118,7 @@
       b.setAttribute("data-tier", t); b.href = "#"; c.appendChild(b); document.getElementById("tiers").appendChild(c);
     });
     document.querySelectorAll("[data-monthly]").forEach(function (e) { e.textContent = P.money(P.PACKAGES[e.getAttribute("data-monthly")].monthly); });
+    document.querySelectorAll("[data-fee]").forEach(function (e) { e.textContent = P.money(P.PACKAGES[e.getAttribute("data-fee")].fee); });
     var cfg = window.MERIDIAN_PRICING || { tiers:{}, fallback:"/index.html#contact" };
     document.querySelectorAll("[data-tier]").forEach(function (btn) {
       var t = btn.getAttribute("data-tier");

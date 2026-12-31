@@ -44,11 +44,7 @@ async function stripeGet(path) {
   if (!r.ok) throw new Error("Stripe " + path + ": " + r.status + " " + (await r.text()));
   return r.json();
 }
-function tierFromLineItems(items) {
-  for (const it of items || []) { const p = it.price || {}; if (p.type === "one_time" && packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
-  for (const it of items || []) { const p = it.price || {}; if (packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
-  return null;
-}
+function tierFromLineItems(items) { return packages.tierOfItems(items); }
 async function sb(path, opts = {}) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const r = await fetch(process.env.SUPABASE_URL + "/rest/v1/" + path, { ...opts, headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", ...(opts.headers || {}) } });

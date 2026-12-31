@@ -20,20 +20,7 @@ async function stripeGet(path) {
   return r.json();
 }
 
-export function tierFromSession(session) {
-  const items = (session.line_items && session.line_items.data) || [];
-  // Prefer the one-time onboarding line item.
-  for (const it of items) {
-    const p = it.price || {};
-    if (p.type === "one_time" && packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount);
-  }
-  // Fallback: any line item whose amount matches a known onboarding price (Bronze).
-  for (const it of items) {
-    const p = it.price || {};
-    if (packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount);
-  }
-  return null;
-}
+export function tierFromSession(session) { return packages.tierOfItems(session.line_items && session.line_items.data); }
 
 function json(o, code = 200) {
   return new Response(JSON.stringify(o), { status: code, headers: { "Content-Type": "application/json" } });

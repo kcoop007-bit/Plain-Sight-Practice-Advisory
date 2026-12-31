@@ -71,7 +71,7 @@ async function goDown(p, b, to, email) {
   const now = await stripe("subscriptions/" + sub.id, f), row = await sync(p.id, now, { ...b, next_tier: null, change_at: null });
   await save(p.id, { next_tier: to, change_at: row.paid_until });
   const late = to !== "gold" && p.membership_tier === "gold" ? (await lateSessions(p.id, row.paid_until)).length : 0;
-  await tellThem(email, goingDown(p.membership_tier, to, row.paid_until, late, usual));
+  await tellThem(email, goingDown(p.membership_tier, to, row.paid_until, late, usual, P.isMonthly(p.membership_tier, b.monthly_cents) ? b.monthly_cents : undefined));
 }
 
 // Approving a request to move down or stop. It takes effect at the end of the paid month they asked in. If that date has
@@ -145,9 +145,9 @@ export default async (req) => {
       if (!bill || !bill.next_tier || !isLive(bill.status)) return json({ error: "There is no change to undo." }, 409);
       const sub = await stripe("subscriptions/" + bill.subscription_id), it = sub.items.data[0], f = { cancel_at_period_end: false };
       if (bill.next_tier !== cur && !P.isMonthly(cur, it.price.unit_amount) && P.isMonthly(bill.next_tier, it.price.unit_amount)) { f.items = { 0: { id: it.id, price: await monthlyPrice(cur) } }; f.proration_behavior = "none"; }
-      await sync(pid, await stripe("subscriptions/" + sub.id, f), { ...bill, next_tier: null, change_at: null });
+      const kept = await sync(pid, await stripe("subscriptions/" + sub.id, f), { ...bill, next_tier: null, change_at: null });
       await save(pid, { next_tier: null, change_at: null });
-      if (bill.next_tier !== cur) await tellThem(contact.email, staying(cur));
+      if (bill.next_tier !== cur) await tellThem(contact.email, staying(cur, kept.monthly_cents));
       return json({ ok: true });
     }
     if (act === "stop") {           // the package stays and the monthly charge ends with the paid month

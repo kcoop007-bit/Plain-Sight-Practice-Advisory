@@ -27,12 +27,7 @@ async function stripeGet(path) {
   if (!r.ok) throw new Error("Stripe " + path + ": " + r.status + " " + (await r.text()));
   return r.json();
 }
-function tierFromSession(session) {
-  const items = (session.line_items && session.line_items.data) || [];
-  for (const it of items) { const p = it.price || {}; if (p.type === "one_time" && packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
-  for (const it of items) { const p = it.price || {}; if (packages.tierOfFee(p.unit_amount)) return packages.tierOfFee(p.unit_amount); }
-  return null;
-}
+function tierFromSession(session) { return packages.tierOfItems(session.line_items && session.line_items.data); }
 
 // Supabase REST (service role — bypasses RLS)
 async function sb(path, opts = {}) {

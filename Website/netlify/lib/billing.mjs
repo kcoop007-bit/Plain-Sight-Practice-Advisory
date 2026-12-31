@@ -94,6 +94,7 @@ export async function checkout({ practice, order, to, offer }) {
   if (fee) lines.push({ quantity: 1, price_data: { currency: "usd", unit_amount: fee, product_data: { name: name + " onboarding" } } });
   const meta = { kind: "package", to, practice_id: practice ? practice.id : null, order_id: order ? order.id : null, offer_id: offer || null, replaces: b && isLive(b.status) ? b.subscription_id : null };
   const s = await stripe("checkout/sessions", { mode: "subscription", line_items: Object.assign({}, lines), metadata: meta, subscription_data: { metadata: meta },
+    ...(PK[to].extraNote ? { custom_text: { submit: { message: PK[to].extraNote } } } : {}),
     ...(b && b.customer_id ? { customer: b.customer_id } : { customer_email: (practice || order).email }),
     success_url: site() + "/package.html?paid=1", cancel_url: site() + "/package.html" });
   return { url: s.url, fee };
